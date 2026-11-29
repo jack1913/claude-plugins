@@ -183,7 +183,7 @@ test("the page: questions are records grouped by their task, tasks and asks by i
   // the user, 11-27: "order answered questions descending with newest on top": one list by answer time, newest first
   assert.deepEqual(ids(q, /<div class="arow"><b>(A\d+)<\/b>/g), ["A5", "A2"]);
   assert.match(q, /<span class="r">newest first; the whole line is in its task<\/span>/);
-  assert.match(q, /<div class="arow"><b>A5<\/b><a class="atk" data-jump="T2" title="[^"]*">T2<\/a><span class="an" title="“No”">“No”<\/span><span class="at">01-02 09:30<\/span><\/div>/);
+  assert.match(q, /<div class="arow"><b>A5<\/b><a class="atk" data-jump="T2" title="[^"]*">T2<\/a><span class="an" title="“No”">“No”<\/span><span class="at">01.02 09:30<\/span><\/div>/);
   assert.match(q, /Running<\/span><span><a data-jump="T2">T2<\/a> \(w-a\) · <a data-jump="T5">T5<\/a>/);
   // the user, 11-27: "group questions from single task": one heading per task, its asks under it
   const many = [
@@ -234,7 +234,7 @@ test("the page: tasks by id, lowest first; no Done section, Done is a filter; a 
   // a row: id | title (+ the newest line, Show more) | status pill and who | reports
   // the user, 11-27: "for each task on master page you need to add not only date but also time": the day and time under the id
   const row8 = t.slice(t.indexOf('<div class="trow" data-task="T8"')).split('</div><p class="foot">')[0];
-  assert.equal(row8, '<div class="trow" data-task="T8" id="task-T8"><span class="id">T8<small class="when" title="asked (the master machine’s local time)">01-02 09:15</small></span><div class="tk"><div class="ti" title="blocked">blocked</div>'
+  assert.equal(row8, '<div class="trow" data-task="T8" id="task-T8"><span class="id">T8<small class="when" title="asked (the master machine’s local time)">2026.01.02<br>09:15</small></span><div class="tk"><div class="ti" title="blocked">blocked</div>'
     + '<div class="more"><a data-exp="T8" aria-expanded="false">Show more</a><button class="dots" data-menu="T8" aria-haspopup="menu" aria-label="Actions for T8" title="Actions for T8">⋯</button></div></div><div class="stc"><div class="st"><span class="pill k-queue">Queued</span>'
     + '<span class="pill k-block" title="on the review host">Blocked</span></div><small class="clamp2" title="w-b">w-b</small></div><div class="rp"><span class="mut3">–</span></div></div>');
   const row4 = t.match(/<div class="trow" data-task="T4"[\s\S]*?<div class="rp">[\s\S]*?<\/div><\/div><\/div>/)[0];
@@ -251,6 +251,19 @@ test("the page: tasks by id, lowest first; no Done section, Done is a filter; a 
   const all = renderPage(BOARD, { tab: "tasks", filter: "all" })["pane-tasks"].innerHTML;
   assert.deepEqual(ids(all, /data-task="(T\d+)" id=/g), ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8"]);
   assert.deepEqual(ids(renderPage(BOARD, { tab: "tasks", filter: "done" })["pane-tasks"].innerHTML, /data-task="(T\d+)" id=/g), ["T1", "T6"], "the Done filter lists the done tasks");
+});
+
+test("the page: the date under a task id is the full date over the time; the year is the board's, one less for a later month-day (T71)", () => {
+  const day = (d, updated) => {
+    const board = { ...BOARD, updated, tasks: [{ id: "T1", day: d, status: "queued", title: "x", reports: [] }] };
+    return renderPage(board, { tab: "tasks" })["pane-tasks"].innerHTML.match(/<small class="when"[^>]*>(.*?)<\/small>/)[1];
+  };
+  assert.equal(day("01-02 09:15", "2027-01-03 10:30"), "2027.01.02<br>09:15", "same year as updated");
+  assert.equal(day("12-31 23:00", "2027-01-03 10:30"), "2026.12.31<br>23:00", "a December row read in January gets the previous year");
+  assert.equal(day("01-03 11:00", "2027-01-03 10:30"), "2027.01.03<br>11:00", "the same month-day keeps the year");
+  assert.equal(day("11-29", "2026-11-29 11:48"), "2026.11.29", "a day with no time is one line");
+  assert.equal(day("soon", "2026-11-29 11:48"), "soon", "a day that does not parse is shown as written");
+  assert.equal(day("11-29 11:48", ""), "11.29 11:48", "no updated: the text as written, only the separator is a dot");
 });
 
 test("the page: a row shows the 3 newest reports, Show more · n opens the rest (T46)", () => {
@@ -340,7 +353,7 @@ test("the page: Side questions, the user's side questions to the master, the new
   const p = els["pane-side"].innerHTML;
   assert.deepEqual(ids(p, /data-sq="(S\d+)"/g), ["S2", "S1"]);
   assert.match(p, /<span class="q">why is T3 queued\?\nand when<\/span>/, "the question verbatim");
-  assert.match(p, /<span class="a">waits for a free worker<\/span><span class="t">01-02 09:12<\/span>/);
+  assert.match(p, /<span class="a">waits for a free worker<\/span><span class="t">01.02 09:12<\/span>/);
   assert.match(p, /not answered yet/);
   assert.match(els.tabs.innerHTML, /data-tab="side" class="on" aria-selected="true">Side questions<b class="">2<\/b>/);
   assert.match(renderPage(BOARD, { tab: "side" })["pane-side"].innerHTML, /No side question logged yet/);
@@ -535,22 +548,22 @@ test("the page: no commit id on the Jira tab, and each repo line has a one-line 
   assert.deepEqual(j.replace(/data-[^=]+="[^"]*"/g, "").match(/\b[0-9a-f]{7,40}\b/g) || [], [], "no commit id anywhere on the tab");
   assert.match(j, /open · mergeable<\/span>/);
   assert.match(j, /<b style="color:var\(--text\)">fixed-clean \(human round\)<\/b>/);
-  assert.match(j, /<div class="lg"><div title="11-27 14:04 collector merged in \(suite green\) \(T49\)"><b>11-27 14:04<\/b>collector merged in \(suite green\) \(T49\)<\/div><div title="11-27 13:50 review closed"><b>11-27 13:50<\/b>review closed<\/div><div title=" no stamp here"><b><\/b>no stamp here<\/div><\/div>/, "log[] lines, each with its stamp");
+  assert.match(j, /<div class="lg"><div title="11.27 14:04 collector merged in \(suite green\) \(T49\)"><b>11.27 14:04<\/b>collector merged in \(suite green\) \(T49\)<\/div><div title="11.27 13:50 review closed"><b>11.27 13:50<\/b>review closed<\/div><div title=" no stamp here"><b><\/b>no stamp here<\/div><\/div>/, "log[] lines, each with its stamp");
   assert.match(j, /<div class="lg"><div title="21:35 merged"><b>21:35<\/b>merged<\/div><\/div>/, "no log[]: the single last line");
 });
 
 test("the page: the Jira tab dates each repo line; the freshness is amber only past 2 hours, with the command that reads it again (T46)", () => {
   const p = (n) => String(n).padStart(2, "0");
   const at = (h) => { const d = new Date(Date.now() - h * 3600000); return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
-  const fresh = at(0.5), old = at(10);
+  const fresh = at(0.5), old = at(10), dotted = (s) => s.replace("-", ".");
   const board = { ...BOARD, epicsAsOf: { gh: fresh, Jira: fresh, board: old }, epics: [
     { epic: "EPIC-0031", what: "a", repos: [{ repo: "backend", pr: "#1", asOf: fresh, jira: { key: "KEY-1", status: "Done", category: "done" } }] },
     { epic: "EPIC-0036", what: "b", repos: [{ repo: "backend", pr: "#2", asOf: old }, { repo: "frontend", pr: "#3" }] }] };
   const j = renderPage(board, { tab: "jira" })["pane-jira"].innerHTML;
-  assert.match(j, new RegExp(`<span class="fresh">checked ${fresh} · 3\\d min ago</span>`), "a fresh read is plain");
-  assert.match(j, new RegExp(`<span class="fresh amber">checked ${old} · 10 h ago</span>`), "past 2 h it turns amber");
-  assert.match(j, new RegExp(`<span class="fresh">checked ${fresh} · 3\\d min ago</span></div></div></div></div>`), "a line with no read time of its own takes the oldest gh or Jira read, not the board's");
-  assert.match(j, new RegExp(`<span class="" title="${fresh}">gh · ${fresh}</span><span class="" title="${fresh}">Jira · ${fresh}</span><span class="amber" title="${old}">board · ${old} · older than 2 h</span>`), "each source, amber when older than 2 h");
+  assert.match(j, new RegExp(`<span class="fresh">checked ${dotted(fresh)} · 3\\d min ago</span>`), "a fresh read is plain");
+  assert.match(j, new RegExp(`<span class="fresh amber">checked ${dotted(old)} · 10 h ago</span>`), "past 2 h it turns amber");
+  assert.match(j, new RegExp(`<span class="fresh">checked ${dotted(fresh)} · 3\\d min ago</span></div></div></div></div>`), "a line with no read time of its own takes the oldest gh or Jira read, not the board's");
+  assert.match(j, new RegExp(`<span class="" title="${dotted(fresh)}">gh · ${dotted(fresh)}</span><span class="" title="${dotted(fresh)}">Jira · ${dotted(fresh)}</span><span class="amber" title="${dotted(old)}">board · ${dotted(old)} · older than 2 h</span>`), "each source, amber when older than 2 h");
   assert.match(j, /The master reads these lines again with <code>node sync-epics\.mjs<\/code>/);
   const none = renderPage({ ...BOARD, epicsAsOf: {} }, { tab: "jira" })["pane-jira"].innerHTML;
   assert.match(none, /No read time recorded: the lines below may be old/);

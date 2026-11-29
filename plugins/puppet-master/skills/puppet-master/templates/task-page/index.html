@@ -218,7 +218,7 @@
   .grp { padding:6px 6px 10px; }
   .tgh { display:flex; align-items:center; gap:8px; padding:6px 14px 4px; font-weight:600; font-size:14px; cursor:pointer; }
   .tgh .cap { font-weight:400; font-size:12.5px; color:var(--text-3); } .tgh .ch { color:var(--text-3); font-size:12px; width:12px; }
-  .thead, .trow { display:grid; grid-template-columns:38px minmax(0,1fr) 124px 168px; gap:0 12px; align-items:start; }
+  .thead, .trow { display:grid; grid-template-columns:60px minmax(0,1fr) 124px 168px; gap:0 12px; align-items:start; }
   .thead { padding:0 26px 0 20px; font-size:12.5px; color:var(--text-3); }
   .trow { padding:10px 14px; border-top:1px solid var(--line); scroll-margin-top:12px; }
   .tgh + .trow { border-top:0; }
@@ -280,7 +280,7 @@
   .compact .reading .tx.cols { column-count:1; }
   /* tight: the list under 660 px beside the panel and the sidebar: status and reports go under the title */
   #main.tight .thead > :nth-child(n+3) { display:none; }
-  #main.tight .thead, #main.tight .trow { grid-template-columns:38px minmax(0,1fr); }
+  #main.tight .thead, #main.tight .trow { grid-template-columns:60px minmax(0,1fr); }
   #main.tight .trow .stc, #main.tight .trow .rp { grid-column:2; }
   #main.tight .trow .stc { margin-top:4px; } #main.tight .trow .stc small { display:inline; margin-left:6px; }
   #main.tight .trow .rp { flex-direction:row; flex-wrap:wrap; gap:3px 16px; margin-top:4px; }
@@ -597,8 +597,8 @@
       + (SERVED ? `<button class="btn pri" data-sendans="${id}"${go && has ? "" : " disabled"}>Send</button>` : "")
       + `<span class="hint">${SERVED ? (go ? "Send goes to the master over http" : "the master's mod does not answer: use Copy") : "file:// page: Copy, then paste the line into the master's window"}</span></div>`;
     const line = buildLine(answerMsg(a.id, d.skip));
-    if (sent) h += `<div class="lineout"><span class="m">Sent ${esc(d.at || "")} · ${d.acked ? "the master has it" : "waiting for the master"}</span><code>${esc(line)}</code></div>`;
-    else if (d.state === "copied") h += `<div class="lineout"><span class="m">Copied ${esc(d.at || "")} ✓ Paste it into the master's window and press Enter</span><code>${esc(line)}</code></div>`;
+    if (sent) h += `<div class="lineout"><span class="m">Sent ${esc(dot(d.at))} · ${d.acked ? "the master has it" : "waiting for the master"}</span><code>${esc(line)}</code></div>`;
+    else if (d.state === "copied") h += `<div class="lineout"><span class="m">Copied ${esc(dot(d.at))} ✓ Paste it into the master's window and press Enter</span><code>${esc(line)}</code></div>`;
     else if (d.state === "copyfail") h += `<div class="lineout bad"><span class="m">Copy failed (${esc(d.err)}): select this line and copy it</span><code>${esc(line)}</code></div>`;
     else if (d.state === "senderr") h += `<div class="lineout bad"><span class="m">Not sent: ${esc(d.err)}</span></div>`;
     return h + `</div>`;
@@ -781,7 +781,7 @@
     document.getElementById("workset").textContent = (D.workSet ? D.workSet : "") + (D.days && D.days.length ? " · day " + D.days.length : "");
     document.getElementById("workset").title = (D.days || []).join(", ");
     document.getElementById("updated").textContent = "Updated " + String(D.updated || "-").slice(11);
-    document.getElementById("updated").title = D.updated || "";
+    document.getElementById("updated").title = dot(D.updated);
     const lk = linkChipHtml(), lc = document.getElementById("linkchip");
     lc.className = "lc " + lk[0]; lc.title = lk[2];
     lc.innerHTML = `<span class="dot ${lk[0] === "live" ? "busy" : lk[0] === "copy" ? "idle" : "warn"}"></span>${esc(lk[1])}`;
@@ -888,7 +888,7 @@
       + (x ? `<span class="pill k-${x.colour}">${esc(x.label)}</span><span class="tt" title="${esc(x.t.title)}">${esc(x.t.title)}</span>` : `<span class="tt mut">not on this board</span>`)
       + `<span class="r">${list.length} open</span></div>`
       + (fold.has("q:" + id) ? "" : list.map(a => `<div class="ask${askSent(a.id) ? " ok" : ""}" id="ask-${esc(a.id)}">`
-      + `<div class="meta">${askSent(a.id) ? `<span class="pill k-done">Sent</span>` : ""}<b>${esc(a.id)}</b>${a.asked ? `<span>asked ${esc(a.asked)}</span>` : ""}`
+      + `<div class="meta">${askSent(a.id) ? `<span class="pill k-done">Sent</span>` : ""}<b>${esc(a.id)}</b>${a.asked ? `<span>asked ${esc(dot(a.asked))}</span>` : ""}`
       + (a.movedFrom ? `<span>moved here from ${esc(a.movedFrom)}</span>` : "") + (a.thread ? `<span class="pill k-unread" style="padding:1px 9px">Grill me ${esc(a.thread)}</span>` : "") + (a.noHurry ? `<span class="pill k-queue" style="padding:1px 9px">No hurry</span>` : "") + `</div>`
       + `<h3>${esc(a.question)}</h3>` + (a.facts || []).map(factHtml).join("")
       + (a.recommend ? `<div class="fact rec"><div class="l">Recommended</div><div class="v">${esc(a.recommend)}</div></div>` : "")
@@ -899,7 +899,7 @@
     const newest = [...M.answered].sort((a, b) => String(b.answered || "").localeCompare(String(a.answered || "")) || num(b.id) - num(a.id));
     const titleOf = id => { const x = M.tasks.find(y => y.t.id === id); return x ? x.t.title : ""; };
     if (M.answered.length) h += `<details class="ans"${nAsk ? "" : " open"}><summary><b>Answered</b><span class="mut">${M.answered.length}</span><span class="r">newest first; the whole line is in its task</span></summary>`
-      + newest.map(a => `<div class="arow"><b>${esc(a.id)}</b><a class="atk" data-jump="${esc(a.task || "")}" title="${esc(titleOf(a.task))}">${esc(a.task || "-")}</a><span class="an" title="${esc(a.answer)}">${esc(a.answer || "-")}</span><span class="at">${esc(a.answered || "")}</span></div>`).join("")
+      + newest.map(a => `<div class="arow"><b>${esc(a.id)}</b><a class="atk" data-jump="${esc(a.task || "")}" title="${esc(titleOf(a.task))}">${esc(a.task || "-")}</a><span class="an" title="${esc(a.answer)}">${esc(a.answer || "-")}</span><span class="at">${esc(dot(a.answered))}</span></div>`).join("")
       + `</details>`;
     const ids = k => M.tasks.filter(x => x.key === k).sort((a, b) => a.n - b.n);
     const run = ids("run").map(x => `<a data-jump="${esc(x.t.id)}">${esc(x.t.id)}</a> (${esc(splitWho(x.t.who)[0])})`).join(" · ");
@@ -956,13 +956,13 @@
       : x.asks.length && x.key !== "wait" ? `<span class="pill k-wait">Ask open</span>` : "";
     const more = exp ? "Show less" : sub.length > 1 ? "Show more · " + (sub.length - 1) + " more line" + (sub.length > 2 ? "s" : "") : "Show more";
     return `<div class="trow${x.key === "done" ? " done" : ""}${exp ? " on" : ""}" data-task="${esc(t.id)}" id="task-${esc(t.id)}">`
-      + `<span class="id">${esc(t.id)}${t.day ? `<small class="when" title="asked (the master machine’s local time)">${esc(t.day)}</small>` : ""}</span>`
+      + `<span class="id">${esc(t.id)}${t.day ? `<small class="when" title="asked (the master machine’s local time)">${whenHtml(t.day, (window.DASH || {}).updated)}</small>` : ""}</span>`
       + `<div class="tk"><div class="ti" title="${esc(t.title)}">${linkRefs(t.title)}</div>${exp || !sub.length ? "" : `<div class="s1 clamp2">${linkRefs(sub[0])}</div>`}`
       + `<div class="more"><a data-exp="${esc(t.id)}" aria-expanded="${exp}">${more}</a><button class="dots${menuTask === t.id ? " on" : ""}" data-menu="${esc(t.id)}" aria-haspopup="menu" aria-label="Actions for ${esc(t.id)}" title="Actions for ${esc(t.id)}">⋯</button></div></div>`
       + `<div class="stc"><div class="st"><span class="pill k-${x.colour}">${esc(x.label)}</span>${flag}</div><small class="clamp2" title="${esc(t.who || "")}">${esc(t.who || "")}</small></div>`
       + reportsHtml(x) + `</div>`
       // an open ask answers inline on its task's row too (the accepted canvas, Answer)
-      + x.asks.map(a => `<div class="ask inl${askSent(a.id) ? " ok" : ""}" data-inl="${esc(a.id)}"><div class="meta">${askSent(a.id) ? `<span class="pill k-done">Sent</span>` : ""}<b>${esc(a.id)}</b><span>${a.asked ? "asked " + esc(a.asked) : "open"}</span></div>`
+      + x.asks.map(a => `<div class="ask inl${askSent(a.id) ? " ok" : ""}" data-inl="${esc(a.id)}"><div class="meta">${askSent(a.id) ? `<span class="pill k-done">Sent</span>` : ""}<b>${esc(a.id)}</b><span>${a.asked ? "asked " + esc(dot(a.asked)) : "open"}</span></div>`
         // the same facts and recommendation as the Questions tab (the user, 11-27: "questions on tasks list … with less data than on questions tab")
         + `<div style="font-weight:600;margin:4px 0">${esc(a.question)}</div>` + (a.facts || []).map(factHtml).join("")
         + (a.recommend ? `<div class="fact rec"><div class="l">Recommended</div><div class="v">${esc(a.recommend)}</div></div>` : "")
@@ -981,7 +981,7 @@
     return `<div class="tdet" data-det="${esc(t.id)}">${strips}<div class="kv">`
       + kv("Status", status)
       + kv("Who", esc(who) + (whoSub ? `<small>${esc(whoSub)}</small>` : ""))
-      + kv("Asked", esc([t.day, t.origin === "initial" ? "at the start of the work set" : t.origin === "added" ? "added later" : ""].filter(Boolean).join(" · ")))
+      + kv("Asked", esc([dot(t.day), t.origin === "initial" ? "at the start of the work set" : t.origin === "added" ? "added later" : ""].filter(Boolean).join(" · ")))
       + kv("Evidence", t.evidence && t.evidence !== "-" ? esc(t.evidence) : "")
       + `</div>` + linesHtml(x) + readingRows(x) + `</div>`;
   }
@@ -1018,8 +1018,8 @@
     let h = `<div class="card scard"><div class="cardh"><h2>Side questions</h2><span class="cap">${list.length} · your questions to the master beside the tasks, the newest first</span></div>`;
     if (!list.length) h += `<div class="mut" style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px;font-size:13.5px">No side question logged yet. The master adds each question you ask it beside the tasks to <code>sideQuestions[]</code> in tasks.js, with its short answer.</div>`;
     else h += `<div class="sq h"><span>Asked</span><span>Your question, as you wrote it</span><span>Short answer</span><span>Answered</span></div>`
-      + list.map(q => `<div class="sq" data-sq="${esc(q.id || "")}"><span class="t">${esc(q.asked || "-")}${q.id ? `<br>${esc(q.id)}` : ""}</span><span class="q">${esc(q.question)}</span>`
-        + `<span class="a">${q.answer ? esc(q.answer) : `<span class="mut3">not answered yet</span>`}</span><span class="t">${esc(q.answered || "")}</span></div>`).join("");
+      + list.map(q => `<div class="sq" data-sq="${esc(q.id || "")}"><span class="t">${esc(dot(q.asked || "-"))}${q.id ? `<br>${esc(q.id)}` : ""}</span><span class="q">${esc(q.question)}</span>`
+        + `<span class="a">${q.answer ? esc(q.answer) : `<span class="mut3">not answered yet</span>`}</span><span class="t">${esc(dot(q.answered))}</span></div>`).join("");
     document.getElementById("pane-side").innerHTML = h + `</div>`;
   }
   // a job shown as a brief path reads as its brief name: ".../brief-ad-pm-default-tier.md" -> "ad-pm-default-tier"
@@ -1029,13 +1029,23 @@
   const JIRA_CAT = { "new": "queue", "indeterminate": "run", "done": "done" };   // Jira's own status categories
   // a read time: "YYYY-MM-DD HH:MM", "MM-DD HH:MM" or "HH:MM" (today), any words after it ignored; its age in hours, or null
   const STAMP_RE = /(?:(\d{4})-)?(?:(\d\d)-(\d\d)[ T])?(\d\d):(\d\d)/;
-  const stampOf = s => { const m = String(s || "").match(STAMP_RE); return m ? m[0].replace(/^\d{4}-/, "").replace("T", " ") : String(s || ""); };
+  // every date the page shows has "." between its parts ("2026.11.29", "11.29 14:11"): thinner than "-" (the user, 11-29); the data in tasks.js keeps "-"
+  const dot = s => String(s == null ? "" : s).replace(/\b(\d{4})-(\d\d)-(\d\d)\b/g, "$1.$2.$3").replace(/\b(\d\d)-(\d\d)\b/g, "$1.$2");
+  const stampOf = s => { const m = String(s || "").match(STAMP_RE); return m ? dot(m[0].replace(/^\d{4}-/, "").replace("T", " ")) : dot(s); };
   function ageOf(s) {
     const m = String(s || "").match(STAMP_RE); if (!m) return null;
     const now = new Date();
     const t = new Date(m[1] ? +m[1] : now.getFullYear(), m[2] ? +m[2] - 1 : now.getMonth(), m[3] ? +m[3] : now.getDate(), +m[4], +m[5]);
     if (!m[1] && t - now > 3600000) t.setFullYear(t.getFullYear() - 1);     // "12-31 23:00" read in January
     return Math.max(0, (now - t) / 3600000);
+  }
+  // a task's "MM-DD HH:MM" (or "MM-DD") as "YYYY.MM.DD" over "HH:MM": the year is the board's `updated` year, one less when the row's
+  // month-day is later than updated's ("12-31" read in January, the same rollback as ageOf); a day that does not parse stays as written
+  function whenHtml(day, updated) {
+    const m = String(day || "").match(/^(\d\d)-(\d\d)(?: (\d\d:\d\d))?$/), u = String(updated || "").match(/^(\d{4})-(\d\d)-(\d\d)/);
+    if (!m || !u) return esc(dot(day));
+    const year = +u[1] - ((m[1] + m[2]) > (u[2] + u[3]) ? 1 : 0);
+    return year + "." + m[1] + "." + m[2] + (m[3] ? "<br>" + m[3] : "");
   }
   const ago = h => h < 1 ? Math.round(h * 60) + " min ago" : h < 48 ? Math.round(h) + " h ago" : Math.round(h / 24) + " days ago";
   const verdictKind = v => /clean|approved|pass/i.test(v || "") ? "done" : /block|fail|changes/i.test(v || "") ? "block" : "queue";
@@ -1065,7 +1075,7 @@
       + `<span>review: ${rv.verdict ? `<b style="color:var(--text)">${esc(rv.verdict)}</b>${rv.note ? " · " + esc(noSha(rv.note)) : ""}` : "none recorded"}</span>`
       + (r.check ? `<span class="warn">${esc(noSha(r.check))}</span>` : "")
       + (age != null ? `<span class="fresh${staleOf(age) ? " amber" : ""}">checked ${esc(stampOf(readAt))} · ${esc(ago(age))}</span>` : `<span class="fresh amber">no read time</span>`) + `</div>`
-      + (logOf(r).length ? `<div class="lg">${logOf(r).map(([a, b]) => `<div title="${esc(a + " " + b)}"><b>${esc(a)}</b>${esc(b)}</div>`).join("")}</div>` : "") + `</div>`;
+      + (logOf(r).length ? `<div class="lg">${logOf(r).map(([a, b]) => `<div title="${esc(dot(a) + " " + b)}"><b>${esc(dot(a))}</b>${esc(b)}</div>`).join("")}</div>` : "") + `</div>`;
   }
   const epicPill = st => /merge|release|done/i.test(st || "") ? "done" : /progress|review/i.test(st || "") ? "run" : "queue";
   function renderJira(D, M) {
@@ -1084,7 +1094,7 @@
     const jiraOff = srcs.some(([k, v]) => /^jira$/i.test(k) && /^\s*not configured\s*$/i.test(String(v)));
     // when each source was read; amber only past STALE_H hours (the user, 11-27: "jira tasks list seems not updated too often")
     h += `<div class="fl">` + (srcs.length ? srcs.map(([k, v]) => { const a = ageOf(v);
-      return `<span class="${staleOf(a) ? "amber" : ""}" title="${esc(String(v))}">${esc(k)} · ${esc(stampOf(v))}${staleOf(a) ? " · older than " + STALE_H + " h" : ""}</span>`; }).join("")
+      return `<span class="${staleOf(a) ? "amber" : ""}" title="${esc(dot(v))}">${esc(k)} · ${esc(stampOf(v))}${staleOf(a) ? " · older than " + STALE_H + " h" : ""}</span>`; }).join("")
       : `<span class="amber">No read time recorded: the lines below may be old</span>`) + `</div>`;
     h += rows.map(e => {
       const here = M.tasks.filter(x => x.group === e.epic || [x.t.title, ...(x.t.sub || [])].join("\n").includes(e.epic)).sort((a, b) => (a.key === "done") - (b.key === "done") || a.n - b.n);   // open tasks first, then done; by id

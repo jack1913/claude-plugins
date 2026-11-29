@@ -118,7 +118,7 @@ test("the page: a sent answer shows as answered-green with Sent ✓, its line an
   const acked = page(BOARD, { ans: { A1: { choice: "Wait", notes: "", state: "sent", at: "11-27 19:30", nonce: "abc12345", acked: true } } })["pane-questions"].innerHTML;
   assert.match(acked, /the master has it/);
   const copied = page(BOARD, { ans: { A1: { choice: "Wait", notes: "", state: "copied", at: "11-27 19:31" } } })["pane-questions"].innerHTML;
-  assert.match(copied, /Copied 11-27 19:31 ✓ Paste it into the master's window and press Enter/);
+  assert.match(copied, /Copied 11.27 19:31 ✓ Paste it into the master's window and press Enter/);
   assert.ok(!/<div class="ask ok" id="ask-A1">/.test(copied), "a copied answer is not an answer the master has");
 });
 
