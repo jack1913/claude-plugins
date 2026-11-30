@@ -2,6 +2,10 @@
 
 Read this before you put an approval, an irreversible step, a `!` line or a step in an outside service to the user.
 
+## Contents
+
+- The steps that need the user
+
 ## The steps that need the user
 
 - **A commit, push or other git action a worker brings** (a restore, a pull, a merge): ask the user
@@ -13,6 +17,34 @@ Read this before you put an approval, an irreversible step, a `!` line or a step
   manual commands if you can do it". Only when the run is refused, give the user its `!` line,
   with the kind of rule that refused it (below). Name the session that commits in the brief's
   `{{commit_handoff}}`, so the worker stops before the step and sends the commands to it.
+- **The session that commits re-diffs first.** Right before each commit it runs `git diff --cached`
+  on the task's files and compares it with the diff that was reviewed: a builder's next task can land
+  in a shared file between the review and `git add`, and the commit then imports files that were
+  never committed. Hold two tasks that share a file until both are reported, and commit them
+  together.
+- **A brainiac ship's own Jira phase is not an outside write for a `!` line.** In a ship, the
+  session runs the Jira verbs as the ship command's phase says: the link or reuse and the `--create`
+  draft at once, the whole text to the user through you to read and confirm, then `--create
+  --values`. The user, 2026-11-16: "do it in brain process as usual". The same holds for a task
+  under a brain epic: the session runs `jira update --apply` and `jira link` itself after the user
+  has seen the text; a paste is only for an issue outside the brain.
+- **Never propose changing the user's permission rules.** The rules set by the user's configs repo
+  and by their project repos stay as they are. The user, 2026-11-12: "rules set by claude-configs
+  repo or our inewi-backend/frontend repos are unchangable and stays as is, we can now check only if
+  we can improve our experiense keeping those rules". Improve only this plugin's side (fewer round
+  trips, batching, `!` lines, visibility). A form the rule text happens not to match is a way round
+  it, not an improvement.
+- **A standing yes is recorded and never asked again; a withdrawn one is asked each time.** The user,
+  2026-11-23: "you need to note what you cannot do and if i say you can do it you never ask again
+  in same case". Before you ask for a permission or a `!` line, read the standing-answers block
+  on the task page and act on a standing case, naming it in the brief. A pass is granted
+  case by case: the user's 2026-11-23 list kept four (the refused `taskkill` of local app
+  processes, where the job builds to a gitignored artifacts folder instead of asking for a `!`
+  line; the agent-review direct `dotnet test`, where its `keep-test` method runs; its one temporary
+  untracked test file; the brainiac read-only status verbs as plain single commands) and withdrew
+  five (compound lines that change env vars, a worker's merge, a `jira update` preview, editing
+  test data a session made, a known failing test left unreported). Add each new refusal and each new
+  yes the same day, standing only when the user says so.
 - **After a push:** a session finds the CI run for the pushed commit and watches it in the
   background until it ends; you never run that wait in your own turn. Never report a push as passing
   from local checks alone. Report the result the moment it lands; when it fails, the session reads the

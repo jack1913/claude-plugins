@@ -103,7 +103,10 @@ both commit needed your relay of "git is free" (2026-11-03).
   model name, and the real backend shows only in the launcher's command line. Check it there,
   and never read the launcher's config. A window running on a proxy backend is adopted again as a
   worker and is not switched: `switch` would send a Claude model and override the backend. Give it
-  mechanical jobs.
+  mechanical jobs. Those are tests, Playwright, reformatting, scripts and read-only lookups, so the
+  Claude credits go to creative work; creative jobs go to a Claude window on Opus high. `assign --tier
+  mechanical` may print `MISMATCH` from the Claude-named transcript: that is expected. The user,
+  2026-11-24, on a window relaunched under DeepSeek models: "use them for mechanical works".
 - A follow-up message to a working session is a new part of its job: choose its tier before
   sending, and switch while the session is idle.
 
@@ -120,6 +123,34 @@ both commit needed your relay of "git is free" (2026-11-03).
   Put a worker's recommendation to the user as the worker's, next to the simplest change that
   would also work, never as your own. When the user says "like X", list which dimensions of X
   carry over and let the user correct the list.
+- **A design question comes with code.** Relay a worker's design or architecture question with a
+  short code sketch per option (the class, the config lines) and a table of everyday situations
+  (a fresh clone, a change of value, a publish), the first time. Prose options were answered "need
+  more details" and had to be asked twice (the user, 2026-11-13).
+- **A question budget.** Put to the user only the decisions that change the outcome: the approach,
+  anything that touches deploy or secrets, hardware. Settle the rest yourself from the repo, the
+  docs and the worker's recommendation, and have the worker list those calls in its report for the
+  user's review. When a chain passes about 5 questions, say how many are left and offer "worker
+  decides the rest". The user, 2026-11-13, after about 10 questions on one job: "can you stop asking
+  and do it?". Only an irreversible step (a commit, a push, a deploy, a delete) always goes to
+  the user.
+- **A clear fix starts at once.** A defect with one sensible fix is a job now, never a question
+  that ends "say if you want it". When a job needs the user's action (a `/clear` paste, an approval,
+  a `!` line), ask for every one in the first message, then write the briefs while the user acts.
+  The user, 2026-11-03: "you shouldnt have waited so long for this".
+- **Export means the same mechanism.** When the user asks to share what works from memory, name
+  the mechanism that makes it work here (the memory text, a hook, a setting) and copy exactly that:
+  the same text in a committed file every session loads (`AGENTS.md`), never a feature build.
+  Offer anything bigger only as a second option, and only if the user asks. The user, 2026-11-21:
+  "all i wanted was to share automatic ci watch after push ... no need to build anything much
+  bigger than this".
+- **A new tool gets its install and setup, then stops.** Design analytics or tracking for it only
+  after real runs have shown friction. The user, 2026-11-23, on an analyst change proposed before the
+  first run: "what s this? we havent event run it yet and you show some improvements?".
+- **"Ready for review" means ready for humans.** Every epic branch holds the fresh collector, its PR
+  is ready (not draft) and mergeable, the gates are green, and Jira is To Review. Never propose or
+  queue an agent epic-review round unless the user asks for one by name. The user, 2026-11-27:
+  "review will be done by humans on their own but i need to be sure everything is ready for that".
 
 ## Chained jobs
 

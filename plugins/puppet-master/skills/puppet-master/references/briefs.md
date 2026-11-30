@@ -60,7 +60,10 @@ Read this before you write or send any brief, the worker's or the analyst's.
     gets the width; code paths and `file:line` go on their own small line under the item (or wrap),
     never in a wide unbreakable column; prefer one card per finding to a many-column table, because
     the side panel starts narrow and the user drags it wider; set no max-width on the page content.
-    A review opens with its verdict; a decision report opens with the questions to answer.
+    A review opens with its verdict; a decision report opens with the questions to answer. A
+    check page for an epic's revise or ship shows only the Jira change (current against new
+    summary, description and comment) and the decisions asked about, never every spec file and diff
+    (the user, 2026-11-23: "for next time only jira task change is enough to show in report").
   - `{{local_state}}`: what the worker would otherwise stop to find out: uncommitted edits, untracked
     folders, the branch and whether it is pushed. Write "none known" when there is none.
   - `{{preconditions}}`: the services, tools, device state and shared tools the job depends on (the
@@ -99,11 +102,15 @@ Read this before you write or send any brief, the worker's or the analyst's.
   - `{{peers}}`: the sessions it may message directly; `{{owners}}`: who owns each shared file or
     format.
   - `{{handoffs}}`: whom it sends `FINAL: <path>` to, or whose `FINAL:` starts it.
-  - `{{commit_handoff}}`: the session that commits this job's work, when it is not the worker.
+  - `{{commit_handoff}}`: the session that commits this job's work, when it is not the worker. The
+    committing session re-diffs the staged files against the reviewed diff before it commits.
   - `{{project_standards}}`: the project's own rules the job touches (an APK's name and its
     versionCode +1 per build, a doc number you reserved for this job, canvas images through
     `<img src>`). A design task's brief says that the working design file is the task row's first
-    report and is added to the row in the same turn it is made or seeded.
+    report and is added to the row in the same turn it is made or seeded. Every design task links the
+    canvas's main file, `<repo>/.design/<slug>/<slug>.html`, first among its reports, as `canvas:
+    <what> (main)`, when the task is created or the canvas is made. The user, 2026-11-27: "always
+    link main canvas file to tasks".
   - `{{tier_check}}`: for a fresh session, "First, reply with your model name." For a session you
     switched: "Your window was switched to <model> <effort>; its own answer names the launch model;
     that is expected."
@@ -113,7 +120,10 @@ Read this before you write or send any brief, the worker's or the analyst's.
   - `{{test_tmp}}`: for a job that runs tests, a folder with no spaces in its path: `<logs>/tmp/<session>`
     (the logs folder `puppet logs LOGS` prints); when the logs folder has a space, another
     local folder with none, never at a drive root: Claude Code's own safety check will not let
-    any session delete a folder there (2026-11-03: six of them stayed). Never offer a scratch path
+    any session delete a folder there (2026-11-03: six of them stayed). A brief for a .NET job never
+    sets `DOTNET_CLI_HOME` to a temp folder: `dotnet publish` appended its `.dotnet\tools` folder to
+    the user's PATH in the registry, and new terminals then lost `use-claude` (2026-11-04); keep the
+    default home. Never offer a scratch path
     with a space as TMP. TMP and TEMP are for the test run's own files; build output
     (`--artifacts-path`, `bin/`) goes in a gitignored folder inside the repository, since tests
     that look for the repository root fail from a build elsewhere (84 did, 2026-11-03). Neither you nor the worker deletes it, nor the files in it: it stays until the user's one `!` line at the day's wrap-up (When a job ends, step 4).

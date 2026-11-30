@@ -1277,3 +1277,36 @@ test("the board verbs are in the helper table, the manual and SKILL.md's page ru
   assert.ok(helper.includes("takes the next A-id from the page, first prints the task's earlier answers, warns `WARNING: <task> already has an open ask`"));
   assert.ok(read("SKILL.md").replace(/\s+/g, " ").includes("Write it with `puppet board ask`, which takes the next id from the page"));
 });
+
+test("the memory audit's plugin-text notes are in the references (T112 C9, A257, A259)", () => {
+  const flat = (t) => t.replace(/\s+/g, " ");
+  const jobs = flat(read("references/jobs.md"));
+  for (const s of [
+    "Give it mechanical jobs. Those are tests, Playwright, reformatting, scripts and read-only lookups",
+    '"use them for mechanical works"',
+    "A design question comes with code.",
+    "A question budget.",
+    'offer "worker decides the rest"',
+    "A clear fix starts at once.",
+    "Export means the same mechanism.",
+    "never a feature build",
+    "A new tool gets its install and setup, then stops.",
+    '"Ready for review" means ready for humans.',
+    "Never propose or queue an agent epic-review round",
+  ]) assert.ok(jobs.includes(s), `jobs.md lacks: ${s}`);
+  const approvals = flat(read("references/approvals.md"));
+  for (const s of [
+    "The session that commits re-diffs first.",
+    "A brainiac ship's own Jira phase is not an outside write for a `!` line.",
+    "Never propose changing the user's permission rules.",
+    "A standing yes is recorded and never asked again; a withdrawn one is asked each time.",
+  ]) assert.ok(approvals.includes(s), `approvals.md lacks: ${s}`);
+  const briefs = flat(read("references/briefs.md"));
+  for (const s of [
+    "shows only the Jira change",
+    "`<repo>/.design/<slug>/<slug>.html`",
+    "never sets `DOTNET_CLI_HOME` to a temp folder",
+    "re-diffs the staged files against the reviewed diff",
+  ]) assert.ok(briefs.includes(s), `briefs.md lacks: ${s}`);
+  assert.ok(flat(read("SKILL.md")).includes("a finished review round moves its Jira issues to To Review there"));
+});

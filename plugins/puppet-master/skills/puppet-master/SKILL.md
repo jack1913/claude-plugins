@@ -223,9 +223,9 @@ This file holds what you need on every turn. The rest is in `references/`, one f
   width the user drags; copy it from `skills/puppet-master/templates/task-page/` (layout detail
   and the user's quotes: `references/on-start.md`, step 7). Run `sync-sessions.mjs` in the same
   turn as every page change, and `sync-epics.mjs` in the same step as any change to an epic, its PRs,
-  branches, reviews, stamps or Jira issues, not only before a status. Before a new row, search the
-  page for an open row that covers the same job (same epic, same checkout, same session) and add the
-  work as a sub-step of that row; a new row only when no open row names the job.
+  branches, reviews, stamps or Jira issues, not only before a status; a finished review round moves its Jira issues to To Review there.
+  Before a new row, search the page for an open row that covers the same job (same epic, same checkout, same session) and add the work as a sub-step of that row;
+  a new row only when no open row names the job.
 - **Reports are HTML only.** The user, 2026-11-24: "dont show me md files reports and any other
   text, since i got this html reports it s all i need" and "note that we dont need new file report
   for each response, it can be status report, it sgood now". Every report for the user is one HTML
