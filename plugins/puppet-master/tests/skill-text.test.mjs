@@ -1278,6 +1278,19 @@ test("the board verbs are in the helper table, the manual and SKILL.md's page ru
   assert.ok(read("SKILL.md").replace(/\s+/g, " ").includes("Write it with `puppet board ask`, which takes the next id from the page"));
 });
 
+test("the two question rules agree: an explicit word of the user's is done, nothing else is settled by the master (T115, A260)", () => {
+  const flat = (t) => t.replace(/\s+/g, " ");
+  const skill = flat(read("SKILL.md"));
+  const jobs = flat(read("references/jobs.md"));
+  assert.ok(skill.includes("A worker's question goes to the user even when you believe earlier answers settle it."));
+  assert.ok(skill.includes("An explicit instruction of the user's that can be run normally is done, not asked again (A260)."));
+  assert.ok(jobs.includes("When the user has said something explicitly and it can be run normally, do it; do not ask again or loop on it, and settle nothing beyond that."));
+  assert.ok(jobs.includes("A worker's question that no explicit word of the user covers still goes to the user, with a recommendation."));
+  assert.ok(jobs.includes('"if user says something explicitly and you can execute this normally you should do it instead of asking in a loop, but nothing more"'));
+  assert.ok(jobs.includes('"can you stop asking and do it?"'));
+  assert.ok(!jobs.includes("Settle the rest yourself"), "jobs.md still tells the master to settle the rest itself");
+});
+
 test("the memory audit's plugin-text notes are in the references (T112 C9, A257, A259)", () => {
   const flat = (t) => t.replace(/\s+/g, " ");
   const jobs = flat(read("references/jobs.md"));

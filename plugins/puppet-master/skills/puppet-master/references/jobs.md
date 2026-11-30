@@ -128,12 +128,14 @@ both commit needed your relay of "git is free" (2026-11-03).
   (a fresh clone, a change of value, a publish), the first time. Prose options were answered "need
   more details" and had to be asked twice (the user, 2026-11-13).
 - **A question budget.** Put to the user only the decisions that change the outcome: the approach,
-  anything that touches deploy or secrets, hardware. Settle the rest yourself from the repo, the
-  docs and the worker's recommendation, and have the worker list those calls in its report for the
-  user's review. When a chain passes about 5 questions, say how many are left and offer "worker
-  decides the rest". The user, 2026-11-13, after about 10 questions on one job: "can you stop asking
-  and do it?". Only an irreversible step (a commit, a push, a deploy, a delete) always goes to
-  the user.
+  anything that touches deploy or secrets, hardware. When the user has said something explicitly and
+  it can be run normally, do it; do not ask again or loop on it, and settle nothing beyond that. A
+  worker's question that no explicit word of the user covers still goes to the user, with a
+  recommendation. When a chain passes about 5 questions, say how many are left and offer "worker
+  decides the rest". Origin: the user, 2026-11-13, after about 10 questions on one job: "can you stop
+  asking and do it?"; ruled on 2026-11-30 (A260): "if user says something explicitly and you can
+  execute this normally you should do it instead of asking in a loop, but nothing more". Only an
+  irreversible step (a commit, a push, a deploy, a delete) always goes to the user.
 - **A clear fix starts at once.** A defect with one sensible fix is a job now, never a question
   that ends "say if you want it". When a job needs the user's action (a `/clear` paste, an approval,
   a `!` line), ask for every one in the first message, then write the briefs while the user acts.

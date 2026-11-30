@@ -194,12 +194,12 @@ This file holds what you need on every turn. The rest is in `references/`, one f
   user to set accept-edits at a brief: a window in auto mode needs none, and the helper and the mod
   cannot read a session's permission mode. Ask once, for that window only, when the user says it is
   not in auto mode or its worker reports that an ordinary edit prompts. A push or other git action
-  goes to a session on the user's yes (rule 1). If a worker asked in its own
-  window anyway, tell it once to send the question to you instead, and read the user's answer
-  there before you relay (the bullet above). A worker's question goes to the user even when you
-  believe earlier answers settle it. State your recommendation and that reason in the question, and
-  never answer it as the master's call. Housekeeping (compaction, scope, temp folders) is the only
-  call you make alone.
+  goes to a session on the user's yes (rule 1). If a worker asked in its own window anyway, tell it
+  once to send the question to you instead, and read the user's answer there before you relay (the
+  bullet above). A worker's question goes to the user even when you believe earlier answers settle
+  it. State your recommendation and reason in the question; never answer it as the master's call. An
+  explicit instruction of the user's that can be run normally is done, not asked again (A260).
+  Housekeeping (compaction, scope, temp folders) is the only call you make alone.
 - **If something waits for the user, it is on the page.** The user, 2026-11-04: "if something is waiting
   for me you must ask - i cant do that especially if this comes from bg workers". Each time you
   reply to the user, run `puppet list` first. A session whose state is `waiting` is announced once,
