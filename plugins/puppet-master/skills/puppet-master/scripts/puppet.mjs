@@ -15,6 +15,7 @@ import vm from "node:vm";
 import { addFinding, decide, headline, markShipped, summarize, unreviewedReport } from "./analyst.mjs";
 import { BoardError, boardAnswer, boardAsk, boardReport, boardTask, loadBoard, saveBoard, stamp } from "./board.mjs";
 import { harvest, resolveLogsDir } from "./harvest.mjs";
+import { REMIND_VERBS, addReminder, doneReminder, dueReminders, reminderLine, snoozeReminder } from "./reminders.mjs";
 import { resolveClaude } from "./claude-bin.mjs";
 
 export class PuppetError extends Error {
@@ -1482,6 +1483,9 @@ const USAGE = [
   "  summary [--day YYYY-MM-DD] [--json] [--root ...]",
   "  decide <proposal> approve|reject|defer --tag <tag> --target <target> --hypothesis <text> [--root ...]",
   "  shipped <proposal> <sha> [--root ...]",
+  "  remind add --due YYYY-MM-DD --text <text> --words <user's words> [--link <path>] [--master <session>] [--logs ...]   (only on the user's words; the file is <logs root>/reminders.json, also under --group)",
+  "  remind done <id> [--logs ...]",
+  "  remind snooze <id> --to YYYY-MM-DD [--logs ...]",
   "  board ask --task T<n> --question <text> [--options a|b|c] [--facts <json>] [--recommend <text>] [--no-hurry] [--again] [--at \"MM-DD HH:MM\"] [--board <dir>]   (the next A-id comes from the page)",
   "  board answer A<n> --answer <text> [--at ...] [--board <dir>]",
   "  board task new --title <text> [--task-group <g>] [--status <s>] [--who <w>] [--evidence <e>] [--origin initial|added] [--sub <line>] [--again] [--board <dir>]",
@@ -1541,6 +1545,11 @@ const FLAGS = {
   "--sub": true,
   "--label": true,
   "--path": true,
+  "--due": true,
+  "--text": true,
+  "--words": true,
+  "--link": true,
+  "--to": true,
 };
 
 function parseArgs(args) {
@@ -1772,14 +1781,19 @@ function cmdReopen(deps, positional) {
   return 0;
 }
 
-export function logsDirFor(deps, flags) {
-  const dir = resolveLogsDir({
+// The logs root, with no group: where reminders.json lives, so every master sees it.
+export function logsRootFor(deps, flags) {
+  return resolveLogsDir({
     flag: flags.logs,
     root: flags.root,
     env: deps.env,
     pluginData: flags["plugin-data"],
     configDir: configDir(deps.env),
   }).dir;
+}
+
+export function logsDirFor(deps, flags) {
+  const dir = logsRootFor(deps, flags);
   return deps.group ? path.join(dir, deps.group) : dir;
 }
 
@@ -1812,13 +1826,43 @@ function cmdHarvest(deps, positional, flags) {
   return 0;
 }
 
-// The logs folder, and the newest report of an earlier day the user has not reviewed.
+// The logs folder, the newest report of an earlier day the user has not reviewed, and the reminders due
+// (from the logs root's reminders.json, whatever the group).
 function cmdLogs(deps, positional, flags) {
   wantPositional(positional, 0, "logs");
   const dir = logsDirFor(deps, flags);
   deps.out(dir);
   const report = unreviewedReport(deps, { logsDir: dir });
   if (report) deps.out(`unreviewed report: ${report}`);
+  for (const r of dueReminders(deps, { logsRoot: logsRootFor(deps, flags) })) deps.out(reminderLine(r));
+  return 0;
+}
+
+// remind add|done|snooze: the master runs it only on the user's words (reminders.mjs).
+function cmdRemind(deps, positional, flags) {
+  const verb = positional[0];
+  if (!REMIND_VERBS.includes(verb)) {
+    throw new PuppetError(`remind takes ${REMIND_VERBS.join(", ").replace(/, ([^,]*)$/, " or $1")}, got "${verb ?? ""}"\n${USAGE}`, 2);
+  }
+  wantPositional(positional, verb === "add" ? 1 : 2, `remind ${verb}`);
+  const logsRoot = logsRootFor(deps, flags);
+  if (verb === "add") {
+    const { reminder: r, file } = addReminder(deps, {
+      logsRoot,
+      due: flags.due,
+      text: flags.text,
+      link: flags.link,
+      words: flags.words,
+      by: flags.master ?? deps.group,
+    });
+    deps.out(`${r.id} due ${r.due}: ${r.text} (${file})`);
+  } else if (verb === "done") {
+    const r = doneReminder(deps, { logsRoot, id: positional[1] });
+    deps.out(`${r.id} done: ${r.text}`);
+  } else {
+    const r = snoozeReminder(deps, { logsRoot, id: positional[1], to: flags.to });
+    deps.out(`${r.id} snoozed to ${r.until}: ${r.text}`);
+  }
   return 0;
 }
 
@@ -2023,6 +2067,7 @@ const COMMANDS = {
   summary: cmdSummary,
   decide: cmdDecide,
   shipped: cmdShipped,
+  remind: cmdRemind,
   board: cmdBoard,
 };
 

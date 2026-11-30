@@ -64,7 +64,7 @@ test("the body covers every helper command, the logs flags and the thresholds", 
   const skill = readSkill();
   const words = [
     "measure", "list", "spawn", "cycle", "close", "adopt", "assign", "finish", "pick", "harvest",
-    "finding", "summary", "decide", "shipped", "logs", "reopen", "--extend", "--window", "--next", "--job", "--role analyst",
+    "finding", "summary", "decide", "shipped", "remind", "logs", "reopen", "--extend", "--window", "--next", "--job", "--role analyst",
     "--logs", "--root", "--plugin-data", "${user_config.puppet_root}", "${CLAUDE_PLUGIN_DATA}",
     "PUPPET_CONTEXT_WINDOW", "PUPPET_CLAUDE_BIN", "PUPPET_LOGS_DIR", "PUPPET_ROOT", "30%", "50%",
   ];
@@ -259,6 +259,30 @@ test("the Briefs section says to fill {{master_name}} in both briefs", () => {
 test("on start the master finds an unreviewed report with puppet logs", () => {
   const start = section(readSkill(), "On start");
   assert.match(start, /`puppet logs LOGS`/);
+});
+
+test("reminders (T75): start-up shows due ones and acts only on the user's answer; remind is in LOGS; a later-day ask is helper.md's trigger, never a Windows reminder (A164, A177, A178, A186)", () => {
+  const flat = (s) => s.replace(/\s+/g, " ");
+  const step6 = flat(read("references/on-start.md").slice(read("references/on-start.md").indexOf("6. Run `puppet logs LOGS`")));
+  assert.match(step6, /one `reminder R<n> due <day>: …` line for each reminder due today or earlier that is not done or snoozed past today/);
+  assert.match(step6, /"Shown until done or snoozed"/);
+  assert.match(step6, /run `puppet remind done` or `remind snooze` only on their answer/);
+  const skill = flat(read("SKILL.md"));
+  assert.match(skill, /pass it to `harvest`, `logs`, `finding`, `summary`, `decide`, `shipped` and `remind`/);
+  assert.match(section(read("SKILL.md"), "Files to read, and when"), /`references\/helper\.md`[^\n]*asks to be reminded of something on a later day \(`remind`, never a Windows or calendar reminder\)/);
+  assert.doesNotMatch(section(read("SKILL.md"), "Rules").split("\n").find((l) => /^1\. /.test(l)) ?? "", /remind/, "remind is not housekeeping: it stays off rule 1's list");
+});
+
+test("helper.md has rows for remind add, done and snooze, each only on the user's words, and the logs row names the reminder line (T75)", () => {
+  const rows = read("references/helper.md").split("\n").filter((l) => l.startsWith("| `"));
+  for (const verb of ["remind add ", "remind done ", "remind snooze "]) {
+    const row = rows.find((l) => l.startsWith(`| \`${verb}`));
+    assert.ok(row, `no row for ${verb}`);
+    assert.match(row, /only on the user's words/);
+  }
+  const logs = rows.find((l) => l.startsWith("| `logs LOGS`"));
+  assert.match(logs, /`reminder R<n> due <day>: <text>`/);
+  assert.match(logs, /`<logs root>\/reminders\.json` even under `--group`/);
 });
 
 test("the worker brief carries every placeholder", () => {

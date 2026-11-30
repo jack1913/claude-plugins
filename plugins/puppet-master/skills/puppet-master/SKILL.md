@@ -14,8 +14,8 @@ decision.
 `node "<skill dir>/scripts/puppet.mjs" --group <group> <command>` once you run with a group (`references/on-start.md`,
 step 4). `LOGS` is
 short for `--root '${user_config.puppet_root}' --plugin-data '${CLAUDE_PLUGIN_DATA}'`; pass it to
-`harvest`, `logs`, `finding`, `summary`, `decide` and `shipped`, in single quotes exactly as written: an unset
-option arrives as its literal placeholder, which Bash refuses inside double quotes.
+`harvest`, `logs`, `finding`, `summary`, `decide`, `shipped` and `remind`, in single quotes exactly as written: an
+unset option arrives as its literal placeholder, which Bash refuses inside double quotes.
 
 ## After a compaction
 
@@ -36,7 +36,7 @@ This file holds what you need on every turn. The rest is in `references/`, one f
 | `references/briefs.md` | Before you write or send any brief, the worker's or the analyst's |
 | `references/approvals.md` | Before you put an approval, an irreversible step, a `!` line or a step in an outside service to the user |
 | `references/context.md` | Before any `compact`, `cycle`, `clear` or `switch`; when a `measure` shows 30% or more; for your own context at every page update |
-| `references/helper.md` | Before a `puppet` command you have not run since your last compaction, and whenever a command's output surprises you |
+| `references/helper.md` | Before a `puppet` command you have not run since your last compaction, whenever a command's output surprises you, and when the user asks to be reminded of something on a later day (`remind`, never a Windows or calendar reminder) |
 | `references/wrap-up.md` | When the user ends the day, and when `puppet logs` names an unreviewed report |
 | `references/setup-prerequisites.md` | When a setting, the mod's needs, a `PUPPET_*` variable or a Windows `claude` launch problem comes up. Never write the user's settings yourself. |
 

@@ -32,7 +32,7 @@ sounds like coordinating sessions never starts it.
   to it.
 - [`scripts/puppet.mjs`](../../skills/puppet-master/scripts/puppet.mjs) is the helper and its command line: `measure`,
   `list`, `adopt`, `assign`, `finish`, `reopen`, `pick`, `spawn`, `cycle`, `compact`, `switch`, `clear`, `close`,
-  `harvest`, `finding`, `summary`, `decide` and `shipped`.
+  `harvest`, `finding`, `summary`, `decide`, `shipped` and `remind`.
 - [`hooks/puppet-mod.js`](../../hooks/puppet-mod.js), listed by [`hooks/hooks.json`](../../hooks/hooks.json), is the
   mod that compacts, switches the model and effort of, or clears a session from inside (see [The mod](#the-mod)). Claude Code runs it in its own
   environment, not in Node; `hooks/package.json` only lets Node import it in the tests.
@@ -40,8 +40,10 @@ sounds like coordinating sessions never starts it.
   and pulls events out of transcripts.
 - [`scripts/analyst.mjs`](../../skills/puppet-master/scripts/analyst.mjs) holds the tags, findings, the day's summary
   and the decisions log.
+- [`scripts/reminders.mjs`](../../skills/puppet-master/scripts/reminders.mjs) holds the reminders: add, done, snooze
+  and the due ones for `puppet logs`.
 
-All three scripts use Node built-ins only, with no npm and no `package.json`.
+All four scripts use Node built-ins only, with no npm and no `package.json`.
 
 ## Decisions the rules encode
 
@@ -512,6 +514,12 @@ automatically, and the report says how much it read.
   The checkout lock sees one group's roster only.
 - **`decide`** and **`shipped`** append rows to `decisions.jsonl`, folded by proposal id. For a shipped proposal,
   `summary` gives the mean count of its tag per day before and after the ship day, over days that read any transcript line.
+- **`remind`** keeps `reminders.json` at the logs root, not under the group, so every master sees it (the logs root is
+  `logsRootFor`; `logsDirFor` adds the group). `remind add`, `done` and `snooze` run only on the user's words; `add`
+  keeps the words verbatim. `logs` prints the due ones at a master's start (not `list`): open and due today or earlier,
+  or snoozed and the snooze day today or earlier, by due day then id, until done or snoozed. Ids are never reused and
+  every change is kept in the reminder's history. The file is written whole to a temporary name and renamed over; a file
+  that is not valid JSON fails loudly.
 
 ### Redaction
 

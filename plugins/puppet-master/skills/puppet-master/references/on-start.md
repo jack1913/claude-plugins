@@ -54,7 +54,11 @@ do "A stand-in master" below.
    an earlier day without a `Reviewed:` line at its end: offer to review that report first (see
    Wrap-up). Your day's first status names everything from earlier days that still waits on the user
    (a pick, an approval, a review), so they never have to ask for yesterday's open items; on a new
-   page, one line at most, with the earlier set's page path.
+   page, one line at most, with the earlier set's page path. It then prints one `reminder R<n> due <day>: …`
+   line for each reminder due today or earlier that is not done or snoozed past today (the user, 11-30:
+   "Shown until done or snoozed"): put each in your first status with its link, and ask the user once
+   whether it is done, to snooze it (to which day) or to leave it; run `puppet remind done` or
+   `remind snooze` only on their answer.
 7. Open the live task page. It is one page per work set, not per day. The user, 2026-11-23: "this
    reports holds as long as we continnue each day same work list, new comes only when we start new
    set of work". Unless the user already said which, ask once at start, in the same question as step 2

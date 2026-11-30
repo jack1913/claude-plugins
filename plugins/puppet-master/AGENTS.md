@@ -19,7 +19,7 @@ No `CLAUDE.md` at this folder's root: `claude plugin validate --strict` rejects 
 | The live task page template (page, empty data file, sessions sync, epics sync, board server for Send, `check-reply.mjs` the reply check the mod runs); tested by `tests/check-reply.test.mjs`, `tests/task-page.test.mjs` and `tests/channel.test.mjs` (the answer line, the server's checks, the mod's inbox and board child) | `skills/puppet-master/templates/task-page/` |
 | The report template workers start their HTML reports from (no page max-width, one card per finding, light and dark); tested by `tests/report-template.test.mjs` | `skills/puppet-master/templates/report/report.html` |
 | The user's setup prerequisites the master reads on demand | `skills/puppet-master/references/setup-prerequisites.md` |
-| The helper (Node, built-ins only) | `skills/puppet-master/scripts/puppet.mjs`, with `harvest.mjs` (logs folder, redaction, events) `analyst.mjs` (findings, summary, decisions) and `board.mjs` (the `board` verbs that write the task page's `tasks.js`); `compact`, `clear` and the mod's files are in `puppet.mjs` ("the mod" section) |
+| The helper (Node, built-ins only) | `skills/puppet-master/scripts/puppet.mjs`, with `harvest.mjs` (logs folder, redaction, events) `analyst.mjs` (findings, summary, decisions), `reminders.mjs` (the reminders file at the logs root) and `board.mjs` (the `board` verbs that write the task page's `tasks.js`); `compact`, `clear` and the mod's files are in `puppet.mjs` ("the mod" section) |
 | Licence | `LICENSE` |
 | Changelog | `CHANGELOG.md` |
 | Docs folders | `docs/README.md` |
