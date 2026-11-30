@@ -137,9 +137,9 @@ This file holds what you need on every turn. The rest is in `references/`, one f
    full path again and open it yourself. Before you close a question, list each part of the user's
    ask against your answer.
 2. At each `FINAL:`, `measure` the worker. If its job goes on and it is at 30% or more, compact it
-   now (rule 7's first row). If its job is over, `finish` it, then `close` a background worker, or
-   `clear` a window whose row says `mod on`, even with no next job queued (the user's yes of
-   2026-11-12). `puppet finish <session>` goes in the same turn as the worker's done report: an open
+   now (rule 7's first row). If its job is over, `finish` it now, then `close` a background worker, or
+   `clear` a window whose row says `mod on` once it is idle (it waits about 90 s), even with no next
+   job queued (the user's yes of 2026-11-12). `puppet finish <session>` goes in the same turn as the worker's done report: an open
    finished job drifts into an auto-compaction. `list` marks an active job whose session's last word reads as done
    (`FINAL:` or "job is done") `DONE? run finish`; that is a hint to read the report, never a
    finish by itself. A background worker then gets `puppet close <worker>`, or, when the

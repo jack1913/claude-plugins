@@ -387,8 +387,9 @@ test("a renamed session: assign --reuse, clear and list work under the new name 
     finishJob(t.deps, "old-66");
     t.deps.agents[0] = { ...u, name: "new-b3" };
     assert.equal(await main(["list"], t.deps), 0);
-    assert.equal(t.out.length, 1);
+    assert.equal(t.out.length, 2);
     assert.match(t.out[0], /^new-b3 .*interactive worker done the job/);
+    assert.match(t.out[1], /^idle: new-b3; queued on the page: /);
     assert.deepEqual(Object.keys(t.readRegistry().workers), ["new-b3"]);
     assert.equal(assignJob(t.deps, "new-b3", "next job", { reuse: true }).jobState, "active");
   } finally {

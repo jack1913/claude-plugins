@@ -39,8 +39,10 @@ test("an unknown key throws", () => {
   assert.throws(() => findWorker(agents, "nope"), PuppetError);
 });
 
-test("workerState reads state, then status", () => {
-  assert.equal(workerState({ state: "working", status: "busy" }), "working");
+test("workerState reads status, then state (T90: a background row's state is the job's)", () => {
+  assert.equal(workerState({ state: "working", status: "busy" }), "busy");
+  assert.equal(workerState({ state: "working", status: "idle" }), "idle");
+  assert.equal(workerState({ state: "working" }), "working");
   assert.equal(workerState({ status: "idle" }), "idle");
   assert.ok(IDLE_STATES.has("done"));
   assert.ok(BUSY_STATES.has("working"));
@@ -54,7 +56,7 @@ test("a session parked on a dialog is waiting, never idle, whatever its state sa
   assert.equal(IDLE_STATES.has(workerState(parked)), false);
   assert.ok(BUSY_STATES.has("waiting"));
   // a finished, idle session is unchanged
-  assert.equal(workerState({ state: "done", status: "idle" }), "done");
+  assert.equal(workerState({ state: "done", status: "idle" }), "idle");
   assert.equal(workerState({ status: "waiting" }), "waiting");
 });
 

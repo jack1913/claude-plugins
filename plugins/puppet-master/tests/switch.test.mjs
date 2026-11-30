@@ -132,7 +132,7 @@ test("switch: a wrong combination or value is a usage error and writes nothing",
 
 test("switch refuses a busy or dialog-parked session, and a missing or off mod, with the paste lines as the fallback", async () => {
   for (const [opts, re] of [
-    [{ state: "working", status: "busy" }, /not at a task boundary \(state working\); not switching it/],
+    [{ state: "working", status: "busy" }, /not at a task boundary \(state busy\); not switching it/],
     [{ status: "waiting" }, /waiting on a dialog/],
     [{ heartbeat: null }, /no mod heartbeat/],
     [{ heartbeat: { beat: NOW.getTime() - 60000 } }, /heartbeat is stale/],

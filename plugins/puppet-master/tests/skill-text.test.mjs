@@ -1215,3 +1215,15 @@ test("the plugin's rule text carries no path, drive letter, OS, time zone, produ
     assert.doesNotMatch(block, /\b(brainiac|inEwi|carcare|Krzysztof|krzysiek)\b/i);
   }
 });
+
+test("T102 C1: the helper text says status wins, the 90 s idle wait, taken-not-acked, the handover order and the list footer", () => {
+  const helper = read("references/helper.md");
+  assert.match(helper, /its state is the session's `status`, busy or idle; the job-level `state` only where `status` is missing/);
+  assert.match(helper, /`idle: <names>; queued on the page: <task ids>`/);
+  assert.match(helper, /`--json` prints one object per line/);
+  assert.match(helper, /wait up to about 90 s for a working session to go idle, then refuse with `waited 90 s for it to go idle` and the next step/);
+  assert.match(helper, /`the request was taken by the mod, not acked in 90 s; it may have run` and no paste line/);
+  assert.match(helper, /`adopt <old> --role worker` first/);
+  assert.match(read("SKILL.md"), /`clear` a window whose row says `mod on` once it is idle \(it waits about 90 s\)/);
+  assert.match(read("references/context.md"), /wait about 90 s for a working session to go idle, then refuse it/);
+});

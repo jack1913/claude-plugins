@@ -56,12 +56,12 @@ test("measure gives tokens and % of the window only: no compaction-point share a
   try {
     t.writeTranscript(t.deps.agents[0].sessionId, turn(400000) + autoCompact(250000) + turn(210000));
     assert.equal(await main(["measure", "w1"], t.deps), 0);
-    assert.equal(t.out[0], "w1  210000  21%  done  (window 1000000 from default)");
+    assert.equal(t.out[0], "w1  210000  21%  idle  (window 1000000 from default)");
     const m = measureWorker(t.deps, "w1");
     for (const k of ["compactAt", "compactSource", "compactPercent", "warn", "autoCompactAt"]) assert.ok(!(k in m), `measure still reports ${k}`);
     // nothing about compactions is kept: measure writes no roster at all
     assert.throws(() => t.readRegistry(), /ENOENT/);
-    assert.equal(measureLine({ ...m, percent: 21 }), "w1  210000  21%  done  (window 1000000 from default)");
+    assert.equal(measureLine({ ...m, percent: 21 }), "w1  210000  21%  idle  (window 1000000 from default)");
   } finally {
     t.cleanup();
   }
@@ -97,7 +97,7 @@ test("list shows model and effort, and --name prints one row", async () => {
   try {
     t.writeTranscript(t.deps.agents[0].sessionId, request("claude-opus-5-5", "max") + turn(1000));
     assert.equal(await main(["list", "--window", "100000", "--name", "w1"], t.deps), 0);
-    assert.deepEqual(t.out, ["w1  1000  1%  done  (window 100000 from flag)  model claude-opus-5-5 max"]);
+    assert.deepEqual(t.out, ["w1  1000  1%  idle  (window 100000 from flag)  model claude-opus-5-5 max"]);
     t.out.length = 0;
     assert.equal(await main(["list", "--name", "w2", "--json"], t.deps), 0);
     assert.equal(JSON.parse(t.out[0]).state, "fresh");
@@ -114,7 +114,7 @@ test("list --name finds a live window nobody adopted, and a miss names the live 
     t.writeTranscript(t.deps.agents[1].sessionId, request("claude-opus-5-5", "high") + turn(5000));
     assert.equal(await main(["list", "--name", "u1"], t.deps), 0);
     assert.equal(t.out.length, 1);
-    assert.match(t.out[0], /^u1  5000  0\.5%  done  .*model claude-opus-5-5 high/);
+    assert.match(t.out[0], /^u1  5000  0\.5%  idle  .*model claude-opus-5-5 high/);
     // by id too, and --json carries the row
     t.out.length = 0;
     assert.equal(await main(["list", "--name", t.deps.agents[1].id, "--json"], t.deps), 0);

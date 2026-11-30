@@ -54,6 +54,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A background worker between turns no longer counts as working: the helper reads a session's `status` (busy or idle) before its job-level `state`, so `compact`, `clear` and `switch` stop refusing a worker that has gone idle. They also wait up to about 90 seconds for a working session to go idle, then refuse and name the next step. After a mod timeout the helper says the request was taken by the mod and not acked, and gives no paste line (the compaction may have run). A second analyst is refused with the handover order, and `list` ends with the idle sessions and the tasks queued on the page.
 - On Windows, `claude` installed through npm (only a `claude.cmd` shim on the `PATH`) now works: the helper and the mod use `PUPPET_CLAUDE_BIN`, then `claude.exe` on the `PATH`, then the program the shim runs, and still start no shell. Before, every `spawn`, `list` and `close` failed with `cannot run claude`.
 - A report on a page opened as a file now links as `file:///home/you/r.html` for a macOS or Linux path (it was `file:////home/you/r.html`).
 - `PUPPET_NODE_BIN` is in the manual's list of variables; the task page's sessions sync runs the node that is running it instead of `node` on the `PATH`; the plugin's tests remove the temporary folders they make; a `.gitattributes` keeps the plugin's files on LF in a Windows checkout.

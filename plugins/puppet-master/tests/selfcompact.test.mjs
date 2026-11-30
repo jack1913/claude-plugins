@@ -101,7 +101,7 @@ test("compact needs a focus", async () => {
 
 test("compact refuses a session that is working or parked on a dialog", async () => {
   for (const [state, status, re] of [
-    ["working", "busy", /not at a task boundary \(state working\)/],
+    ["working", "busy", /not at a task boundary \(state busy\).*waited 90 s for it to go idle/],
     ["done", "waiting", /waiting on a dialog/],
   ]) {
     const t = setup({ state, status });

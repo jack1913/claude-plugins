@@ -15,7 +15,7 @@ test("measure with --window reports the percent and the flag source", async () =
   try {
     assert.equal(await main(["measure", "w1", "--window", "1000000"], t.deps), 0);
     assert.equal(t.out.length, 1);
-    assert.match(t.out[0], /^w1 {2}85545 {2}8\.6% {2}done {2}\(window 1000000 from flag\)$/);
+    assert.match(t.out[0], /^w1 {2}85545 {2}8\.6% {2}idle {2}\(window 1000000 from flag\)$/);
   } finally {
     t.cleanup();
   }
@@ -53,7 +53,7 @@ test("measure without a window given measures against 1M and says so", async () 
   const t = setup();
   try {
     assert.equal(await main(["measure", "w1"], t.deps), 0);
-    assert.match(t.out[0], /^w1 {2}85545 {2}8\.6% {2}done {2}\(window 1000000 from default\)$/);
+    assert.match(t.out[0], /^w1 {2}85545 {2}8\.6% {2}idle {2}\(window 1000000 from default\)$/);
   } finally {
     t.cleanup();
   }

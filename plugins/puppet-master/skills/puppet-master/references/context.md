@@ -9,8 +9,8 @@ times on one worker, 262k to 28k, 154k to 23k, 143k to 25k and 182k to 18k token
 refuses a busy session, which is right: a pause is how you reach a boundary. (1) Message the
 worker: "pause at your next part boundary and say so". (2) After its "paused at <boundary>"
 line, `SendMessage` it with `notify_when_idle`, and run `compact` only when the idle notice
-arrives, never in the same turn as the pause request. Check its `list` row reads idle (state
-`done`, not `waiting`). (3) `compact <worker>
+arrives, never in the same turn as the pause request. Check its `list` row reads idle (not
+`busy`, not `waiting`). (3) `compact <worker>
 <focus>`, the focus naming the job, the parts done and the next part. (4) Message it
 "continue". A worker past about 150k tokens pauses and says so without being asked
 (`worker-brief.md`). A worker you cannot reach for a boundary is left alone.
@@ -22,8 +22,8 @@ the session's `list` row says `mod on (<source>)`: the user said yes in that win
 (On start, step 2). `mod off (mode ask)` is a session the user did not switch on,
 `mod off (mode off)` is the user's veto, `mod stale` a mod that stopped, and no `mod` at all a
 session where the plugin is not loaded: use today's route there (`cycle` for a worker, nothing or
-the paste line for a window). The three verbs refuse a session that is not idle or is waiting on a
-dialog (your own `compact` and `switch` wait for your turn's end instead), and on any
+the paste line for a window). The three verbs wait about 90 s for a working session to go idle, then refuse it, and refuse one waiting on a
+dialog at once (your own `compact` and `switch` wait for your turn's end instead), and on any
 failure print the paste line as the fallback: relay that to the user.
 `clear` is for a worker whose job you `finish`ed, only between jobs, never queued. It refuses the
 master, the analyst and any session with an active job, and the mod refuses them again. Never

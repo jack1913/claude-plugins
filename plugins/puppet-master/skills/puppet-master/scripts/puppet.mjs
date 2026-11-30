@@ -10,6 +10,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import vm from "node:vm";
 
 import { addFinding, decide, headline, markShipped, summarize, unreviewedReport } from "./analyst.mjs";
 import { harvest, resolveLogsDir } from "./harvest.mjs";
@@ -272,6 +273,10 @@ export function workerState(agent) {
   // rows, `state blocked`, hypothesis; a live background session probed that day had a pid and
   // read `done`). It is in neither IDLE_STATES nor BUSY_STATES.
   if (agent.kind === "background" && (agent.pid === undefined || agent.pid === null)) return "dead";
+  // `status` (busy, idle, waiting) is the session's own, turn by turn; a background row's `state` is
+  // the job's and stays "working" while the session sits idle between turns (T90, F-17, F-22, F-23).
+  // So `status` wins when it is one of those words; `state` is read only when it is missing.
+  if (agent.status === "busy" || agent.status === "idle") return agent.status;
   return agent.state ?? agent.status ?? "unknown";
 }
 
@@ -716,7 +721,9 @@ export function adoptSession(deps, key, { role, window, selfCompact = false } = 
   if (asRole !== "worker") {
     for (const [other, rec] of Object.entries(reg.workers)) {
       if (other !== agent.name && normalize(rec).role === asRole && isLive(agents, rec)) {
-        throw new PuppetError(`${other} is already the ${asRole}`);
+        throw new PuppetError(
+          `${other} is already the ${asRole}; hand over in this order: \`adopt ${other} --role worker\` first, then \`adopt ${agent.name} --role ${asRole}\``,
+        );
       }
     }
   }
@@ -1212,13 +1219,30 @@ export function modLabel(hb) {
 // dialog (`status waiting`, which `state done` hides: a session can sit behind a dialog and
 // still count as idle).
 // `busyNext` is added to the not-at-a-boundary refusal: what the master does next.
-function requireBoundary(agent, verb, busyNext = "") {
-  if (agent.status === "waiting") {
-    throw new PuppetError(`${agent.name} is waiting on a dialog (status waiting); not ${verb} it`);
-  }
-  const state = workerState(agent);
-  if (!IDLE_STATES.has(state)) {
-    throw new PuppetError(`${agent.name} is not at a task boundary (state ${state}); not ${verb} it${busyNext}`);
+// A working session is waited for, once a second for up to IDLE_WAIT_TRIES (about 90 s: a worker
+// that just sent its FINAL goes idle within a moment); only then is it refused. A dialog, a gone
+// process and an unknown state are refused at once: waiting does not change them.
+const IDLE_WAIT_TRIES = 90;
+
+async function requireBoundary(deps, agent, verb, busyNext = "") {
+  const sleep = deps.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
+  let cur = agent;
+  for (let waited = 0; ; waited++) {
+    if (cur.status === "waiting") {
+      throw new PuppetError(`${cur.name} is waiting on a dialog (status waiting); not ${verb} it`);
+    }
+    const state = workerState(cur);
+    if (IDLE_STATES.has(state)) return;
+    const working = state === "working" || state === "busy";
+    if (!working || waited >= IDLE_WAIT_TRIES) {
+      const next = busyNext || `. Next: run the same command again once \`list --name ${cur.name}\` shows it idle (its task boundary)`;
+      const note = waited > 0 ? ` (waited ${(waited * ACK_WAIT_MS) / 1000} s for it to go idle)` : "";
+      throw new PuppetError(`${cur.name} is not at a task boundary (state ${state}); not ${verb} it${next}${note}`);
+    }
+    await sleep(ACK_WAIT_MS);
+    const now = listAgents(deps).find((a) => a.id === agent.id && a.sessionId === agent.sessionId);
+    if (!now) throw new PuppetError(`${agent.name} is no longer listed while waiting for it to go idle; not ${verb} it`);
+    cur = now;
   }
 }
 
@@ -1255,10 +1279,23 @@ async function modRequest(deps, sessionId, request, { wait = true } = {}) {
     }
     await sleep(ACK_WAIT_MS);
   }
+  const secs = (ACK_WAIT_TRIES * ACK_WAIT_MS) / 1000;
   const left = readModJson(deps, file);
-  if (left?.nonce === nonce) writeModJson(deps, file, {});
-  throw new PuppetError(`no answer from the mod in ${(ACK_WAIT_TRIES * ACK_WAIT_MS) / 1000} s; the request was withdrawn`);
+  if (left?.nonce === nonce) {
+    writeModJson(deps, file, {});
+    throw new PuppetError(`no answer from the mod in ${secs} s; the request was withdrawn`);
+  }
+  // The mod blanks the file when it takes a request. A blank file with no ack means the mod took it
+  // and may have run it (P-20261120-6): no paste line, which would run it twice.
+  const err = new PuppetError(
+    `the request was taken by the mod, not acked in ${secs} s; it may have run: check \`list --name <session>\` (its tokens) and the session's transcript before doing anything else`,
+  );
+  err.taken = true;
+  throw err;
 }
+
+// The refusal of a failed mod request: a paste line follows unless the mod took the request.
+const withFallback = (e, fallback) => new PuppetError(e.taken ? e.message : `${e.message}. Fallback: ${fallback}`);
 
 // The mod acks the compaction a moment before the boundary is in the file (two failures came
 // 0.6 to 1 s after the session's own event): read again for up to 5 s before giving up.
@@ -1285,7 +1322,7 @@ export async function compactSession(deps, key, focus) {
   const { agent, rec } = rosterRecord(agents, reg, key);
   const fallback = pasteLine(agent.name, `/compact ${focus}`);
   const self = rec.role === "master";
-  if (!self) requireBoundary(agent, "compacting");
+  if (!self) await requireBoundary(deps, agent, "compacting");
   requireMod(deps, agent, fallback);
   const file = findTranscript(projectsDir(deps), agent.sessionId);
   let r;
@@ -1293,7 +1330,7 @@ export async function compactSession(deps, key, focus) {
     r = await modRequest(deps, agent.sessionId, { action: "compact", focus, role: rec.role }, { wait: !self });
   } catch (e) {
     if (!(e instanceof PuppetError)) throw e;
-    throw new PuppetError(`${e.message}. Fallback: ${fallback}`);
+    throw withFallback(e, fallback);
   }
   if (self) return { name: agent.name, requested: true };
   if (!r.ack.ok) throw new PuppetError(`${agent.name} was NOT compacted: ${r.ack.outcome}${r.ack.detail ? ` (${r.ack.detail})` : ""}. Fallback: ${fallback}`);
@@ -1314,7 +1351,7 @@ export async function clearSession(deps, key) {
   if (rec.jobState !== "done") {
     throw new PuppetError(`${agent.name} has no finished job (it is ${rec.jobState}); only a finished job's session is cleared`);
   }
-  requireBoundary(agent, "clearing");
+  await requireBoundary(deps, agent, "clearing");
   const fallback = pasteLine(agent.name, "/clear");
   const hb = requireMod(deps, agent, fallback);
   if (hb.role !== "worker") {
@@ -1328,7 +1365,7 @@ export async function clearSession(deps, key) {
     r = await modRequest(deps, agent.sessionId, { action: "clear", role: "worker" });
   } catch (e) {
     if (!(e instanceof PuppetError)) throw e;
-    throw new PuppetError(`${e.message}. Fallback: ${fallback}`);
+    throw withFallback(e, fallback);
   }
   if (!r.ack.ok) throw new PuppetError(`${agent.name} was NOT cleared: ${r.ack.outcome}${r.ack.detail ? ` (${r.ack.detail})` : ""}. Fallback: ${fallback}`);
   const newSid = r.ack.newSessionId;
@@ -1389,7 +1426,8 @@ export async function switchSession(deps, key, opts = {}) {
     : "none needed: where the mod is not on, no switch applies and the session runs its launch model";
   const self = rec.role === "master";
   if (!self) {
-    requireBoundary(
+    await requireBoundary(
+      deps,
       agent,
       "switching",
       `: it keeps its current model and effort. Next: run the same switch again once \`list --name ${agent.name}\` shows it idle (its task boundary)`,
@@ -1406,7 +1444,7 @@ export async function switchSession(deps, key, opts = {}) {
     r = await modRequest(deps, agent.sessionId, { action: "switch", ...(target ?? { reset: true }), role: rec.role }, { wait: !self });
   } catch (e) {
     if (!(e instanceof PuppetError)) throw e;
-    throw new PuppetError(`${e.message}. Fallback: ${fallback}`);
+    throw withFallback(e, fallback);
   }
   if (self) return { name: agent.name, target, requested: true };
   if (!r.ack.ok) {
@@ -1517,7 +1555,7 @@ function cmdList(deps, positional, flags) {
     try {
       // A session whose mod never beat shows no mod column.
       const mod = modLabel(modHeartbeat(deps, a.sessionId));
-      rows.push({ ...measureAgent(deps, a, rec, opts), ...extra, ...(mod ? { mod } : {}) });
+      rows.push({ ...measureAgent(deps, a, rec, opts), ...extra, ...(mod ? { mod } : {}), idle: IDLE_STATES.has(workerState(a)) });
     } catch (e) {
       if (!(e instanceof PuppetError)) throw e;
       failed = true;
@@ -1573,7 +1611,46 @@ function cmdList(deps, positional, flags) {
       deps.out(`${measureLine(r)}  model ${modelLine(r)}  ${job}${done}${r.mod ? `  ${r.mod}` : ""}`);
     } else deps.out(`${measureLine(r)}  model ${modelLine(r)}${r.mod ? `  ${r.mod}` : ""}`);
   }
+  // The footer a master reads to start queued work: which sessions are idle, what waits on the page.
+  if (!flags.json && flags.name === undefined) {
+    const idle = rows.filter((r) => r.idle).map((r) => r.name);
+    deps.out(`idle: ${idle.length ? idle.join(", ") : "none"}; queued on the page: ${queuedOnPage(deps)}`);
+  }
   return failed ? 1 : 0;
+}
+
+// The ids of the tasks the page holds as `queued`, read from the tasks.js of the board folder a
+// mod board file (mod/board/<session>.json) names. Said plainly when no page can be read.
+function queuedOnPage(deps) {
+  const dir = path.join(modDir(deps), "board");
+  let names;
+  try {
+    names = deps.fs.readdirSync(dir).filter((n) => n.endsWith(".json"));
+  } catch {
+    names = [];
+  }
+  const boards = new Set();
+  for (const n of names) {
+    try {
+      const cfg = JSON.parse(deps.fs.readFileSync(path.join(dir, n), "utf8"));
+      if (typeof cfg.dir === "string" && cfg.dir !== "") boards.add(cfg.dir);
+    } catch {
+      /* an unreadable board file is no page */
+    }
+  }
+  if (boards.size === 0) return "unknown (no board file in the mod folder)";
+  if (boards.size > 1) return `unknown (${boards.size} boards in the mod folder)`;
+  const [board] = boards;
+  let dash;
+  try {
+    const sandbox = { window: {} };
+    vm.runInNewContext(deps.fs.readFileSync(path.join(board, "tasks.js"), "utf8"), sandbox, { timeout: 1000 });
+    dash = sandbox.window.DASH;
+  } catch (e) {
+    return `unknown (cannot read ${path.join(board, "tasks.js")}: ${e.message})`;
+  }
+  const ids = (dash?.tasks ?? []).filter((t) => String(t.status).toLowerCase() === "queued").map((t) => t.id);
+  return ids.length ? ids.join(", ") : "none";
 }
 
 function cmdAdopt(deps, positional, flags) {
