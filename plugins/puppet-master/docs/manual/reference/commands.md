@@ -37,6 +37,18 @@ Set these in the plugin's options. `/config` lists them too.
 | `puppet_root` | The root folder: the analyst's logs go to `<root>/puppet-master/logs`. Empty uses the plugin's data folder |
 | `self_compact` | `ask` (the default): a window you open asks once at start whether the master may compact it and switch its model and effort, and does nothing without a yes. `on`: the master may do so in every session. `off`: never, whatever the master asks |
 
+## Helper commands for the task page
+
+Claude runs these to write the page's data file (`tasks.js`) instead of editing it by hand. The page is the folder `--board <dir>` names, else the one the mod's board file names.
+
+| Command | What it does |
+| --- | --- |
+| `board ask --task T<n> --question <text>` | Adds an open ask to the task, with the next A-id from the page. Before it writes, it prints the task's earlier answers, warns when the task already has an open ask, and names similar answered asks and standing rules. It refuses the same question of the same task; `--again` asks it knowingly. Options: `--options a\|b`, `--facts <json>`, `--recommend <text>`, `--no-hurry` |
+| `board answer A<n> --answer <text>` | Records the user's answer. Refused for an ask that is already answered |
+| `board task new --title <text>` | Adds a task with the next T-id. Refused for a title the page already has |
+| `board task set T<n> --status <s>` | Changes the named fields (`--title`, `--status`, `--who`, `--evidence`, `--blocked`, `--task-group`) and adds a line on top of the task's notes with `--sub <line>` |
+| `board report T<n> --label <text> --path <path>` | Adds a report to the task. Refused for a path the task already lists |
+
 ## Helper commands for compacting, switching and clearing
 
 Claude runs these for you. They work only on a session whose mod is on.

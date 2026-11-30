@@ -13,6 +13,7 @@ import { pathToFileURL } from "node:url";
 import vm from "node:vm";
 
 import { addFinding, decide, headline, markShipped, summarize, unreviewedReport } from "./analyst.mjs";
+import { BoardError, boardAnswer, boardAsk, boardReport, boardTask, loadBoard, saveBoard, stamp } from "./board.mjs";
 import { harvest, resolveLogsDir } from "./harvest.mjs";
 import { resolveClaude } from "./claude-bin.mjs";
 
@@ -1481,7 +1482,12 @@ const USAGE = [
   "  summary [--day YYYY-MM-DD] [--json] [--root ...]",
   "  decide <proposal> approve|reject|defer --tag <tag> --target <target> --hypothesis <text> [--root ...]",
   "  shipped <proposal> <sha> [--root ...]",
-  "  --help | -h | help   (this text)",
+  "  board ask --task T<n> --question <text> [--options a|b|c] [--facts <json>] [--recommend <text>] [--no-hurry] [--again] [--at \"MM-DD HH:MM\"] [--board <dir>]   (the next A-id comes from the page)",
+  "  board answer A<n> --answer <text> [--at ...] [--board <dir>]",
+  "  board task new --title <text> [--task-group <g>] [--status <s>] [--who <w>] [--evidence <e>] [--origin initial|added] [--sub <line>] [--again] [--board <dir>]",
+  "  board task set T<n> [--title|--status|--who|--evidence|--blocked|--task-group <text>] [--sub <line>] [--board <dir>]",
+  "  board report T<n> --label <text> --path <abs path or URL> [--board <dir>]",
+  "  --help | -h | help  (this text)",
   "Run each call as a command of its own: never chain two calls with ; or &&.",
 ].join("\n");
 
@@ -1516,6 +1522,25 @@ const FLAGS = {
   "--hypothesis": true,
   "--day": true,
   "--board": true,
+  "--task": true,
+  "--question": true,
+  "--options": true,
+  "--facts": true,
+  "--recommend": true,
+  "--no-hurry": false,
+  "--again": false,
+  "--at": true,
+  "--answer": true,
+  "--title": true,
+  "--status": true,
+  "--who": true,
+  "--evidence": true,
+  "--blocked": true,
+  "--task-group": true,
+  "--origin": true,
+  "--sub": true,
+  "--label": true,
+  "--path": true,
 };
 
 function parseArgs(args) {
@@ -1862,6 +1887,31 @@ function cmdShipped(deps, positional, flags) {
   return 0;
 }
 
+// board ask|answer|task|report: the task page's data verbs (board.mjs). The page is --board's folder, else the
+// one the mod's board file names. Printed first: what the page already holds about the same task or words.
+function cmdBoard(deps, positional, flags) {
+  const [verb, ...args] = positional;
+  const VERBS = ["ask", "answer", "task", "report"];
+  if (!VERBS.includes(verb)) throw new PuppetError(`board takes ${VERBS.join("|")}\n${USAGE}`, 2);
+  try {
+    const found = findBoard(deps, flags.board);
+    if (found.why) throw new PuppetError(`no task page to write: ${found.why}; pass --board <dir>`, 2);
+    const board = loadBoard(deps, found.dir);
+    const at = flags.at ?? stamp(deps.now());
+    const r =
+      verb === "ask" ? boardAsk(board.dash, flags, at)
+      : verb === "answer" ? boardAnswer(board.dash, args, flags, at)
+      : verb === "task" ? boardTask(board.dash, args, flags, at, Boolean(flags.again))
+      : boardReport(deps, board.dash, args, flags);
+    saveBoard(deps, board, r.keys);
+    for (const l of r.lines) deps.out(l);
+    return 0;
+  } catch (e) {
+    if (e instanceof BoardError) throw new PuppetError(e.message, e.exitCode);
+    throw e;
+  }
+}
+
 function cmdPick(deps, positional, flags) {
   wantPositional(positional, 1, "pick");
   const hit = pickSession(deps, positional[0], {
@@ -1973,6 +2023,7 @@ const COMMANDS = {
   summary: cmdSummary,
   decide: cmdDecide,
   shipped: cmdShipped,
+  board: cmdBoard,
 };
 
 export async function main(argv, deps) {

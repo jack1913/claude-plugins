@@ -1270,3 +1270,10 @@ test("standing rules are tasks.js standing[]; spawn refuses a brief without them
   assert.ok(helper.includes("refuses a worker brief that lacks the \"Standing rules from the user:\" line or any rule of the page's `standing[]`"));
   assert.ok(helper.includes("[--board <dir>]"));
 });
+
+test("the board verbs are in the helper table, the manual and SKILL.md's page rule (T106 C7, P-20261117-2)", () => {
+  const helper = read("references/helper.md").replace(/\s+/g, " ");
+  assert.ok(helper.includes("`board ask\\|answer\\|task new\\|task set\\|report [--board <dir>]` write the live page's `tasks.js`"));
+  assert.ok(helper.includes("takes the next A-id from the page, first prints the task's earlier answers, warns `WARNING: <task> already has an open ask`"));
+  assert.ok(read("SKILL.md").replace(/\s+/g, " ").includes("Write it with `puppet board ask`, which takes the next id from the page"));
+});

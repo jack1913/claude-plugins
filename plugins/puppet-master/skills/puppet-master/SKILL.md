@@ -235,7 +235,7 @@ This file holds what you need on every turn. The rest is in `references/`, one f
   for working tasks it must go into thirs opened/not done tasks items". Whatever you need from the
   user for a task goes onto the page as an ask of that open task (a record in `asks[]` of
   `tasks.js`, shown in Questions and on the task's item), with its id and the data to decide on: the
-  quoted text, the evidence, the full path or link to the page that shows it. Never in chat only:
+  quoted text, the evidence, the full path or link to the page that shows it. Write it with `puppet board ask`, which takes the next id from the page. Never in chat only:
   on 2026-11-24 the user could not answer an ask about a Jira comment because its text was not on
   the page.
 - **Progress, unasked.** Each time a session reports a finished task, tell the user in one line.
