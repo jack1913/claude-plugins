@@ -350,7 +350,7 @@ const rankOf = (rec) => JOB_RANK[rec.jobState ?? "active"] ?? 0;
 
 // A session renamed in its window (`/rename`) keeps its session id, so a record under its old
 // name is the same session's: carry it over to the live name, rather than let an `adopt` open a
-// second, `unknown` record for it (2026-11-04: carcare-platform-66 → -b3 held both). Only a record
+// second, `unknown` record for it (2026-11-04: <project>-66 → -b3 held both). Only a record
 // with the very same session id moves; a name another live session still uses is left alone.
 // Returns the live names whose record was carried.
 export function carryRenames(reg, agents) {

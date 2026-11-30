@@ -62,6 +62,55 @@ test("a T-id called done while the page says running (or the other way round) is
   assert.match(r[2].text, /T1.*running.*page says waiting-you/);
 });
 
+// ---- false positives seen on the live page (11-30): only an explicit, present-tense status claim counts ----
+const LIVE = `window.DASH = {
+  asks: [],
+  tasks: [
+    { id: "T107", status: "running", title: "scan" },
+    { id: "T108", status: "running", title: "new", reports: [{ label: "report", path: "/x/t108-report.html" }] },
+    { id: "T109", status: "done", title: "old", reports: [{ label: "report", path: "/x/t109-report.html" }] },
+    { id: "T110", status: "done", title: "delivered" },
+  ],
+};
+`;
+const live = (reply) => checkReply({ reply, tasksText: LIVE, exists: there });
+
+test("a report that 'will be' at a path is a future statement, not a status claim about the task", () => {
+  assert.deepEqual(live("T107 keeps going; its report will be at /x/there.html, and the page shows T107 running."), []);
+  assert.deepEqual(live("Once T107 is done I will tell you."), []);
+  assert.deepEqual(live("T107 will be done tonight."), []);
+});
+
+test("'finished searching' in a sentence about a running job is no claim that the task finished", () => {
+  assert.deepEqual(live("T107 is running: the worker finished searching the repository and starts the scan."), []);
+  assert.deepEqual(live("T107 finished searching, still working."), []);
+  assert.deepEqual(kinds(live("T107 is finished.")), ["task-state"]);
+});
+
+test("a past-tense sentence that also states the current state does not count", () => {
+  assert.deepEqual(live("T107 was still running then; it has now delivered its report, and the page shows it as done."), []);
+  assert.deepEqual(live("T110 was running earlier."), []);
+});
+
+test("only the reply's latest status claim per task counts", () => {
+  assert.deepEqual(live("T107 is done. Correction: T107 is running."), []);
+  assert.deepEqual(kinds(live("T107 is running. Correction: T107 is done.")), ["task-state"]);
+});
+
+test("a report path the page lists for a running task is the expected future report; it is flagged only when called written or ready", () => {
+  assert.deepEqual(live("T108 is running; its report goes to /x/t108-report.html."), []);
+  assert.deepEqual(live("T108 is running, the page lists /x/t108-report.html."), []);
+  const r = live("The report is written at /x/t108-report.html.");
+  assert.deepEqual(kinds(r), ["report-missing"]);
+  assert.deepEqual(kinds(live("The report is ready: /x/t108-report.html")), ["report-missing"]);
+  assert.deepEqual(live("The report will be written at /x/t108-report.html."), []);
+});
+
+test("a path the page lists for a done task, or one the page does not list, is flagged as before", () => {
+  assert.deepEqual(kinds(live("See /x/t109-report.html.")), ["report-missing"]);
+  assert.deepEqual(kinds(live("See /x/not-on-the-page.html.")), ["report-missing"]);
+});
+
 test("with no page data the check says nothing about asks and tasks, only about files", () => {
   assert.deepEqual(checkReply({ reply: "Nothing waits. T9 is done. A5.", tasksText: "", exists: there }), []);
 });
