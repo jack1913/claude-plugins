@@ -14,9 +14,13 @@ Names are neutralized, since this repository is public: session names become `ba
 analyst's logs folder becomes `<logs folder>`; the Claude Code config folder becomes `<config dir>`. A quote marked
 "(names neutralized)" had only such a name replaced.
 
+Ids: the analyst's decisions log records other proposals under `P-20261125-1` to `-7` (approved 2026-11-26).
+The six below carry a `D` (deferred) in front of their number so the two sets stay apart; a `P-20261125-<n>` without
+the `D` is the decisions log's.
+
 ## Open
 
-### P-20261125-1: check before you state
+### P-20261125-D1: check before you state
 
 - **Date:** 2026-11-25 (analyst report of that day)
 - **Target:** `worker-brief.md`
@@ -42,7 +46,7 @@ Findings cited:
 - **F-13** (brief-missing-rule, `worker-brief.md`): PowerShell was denied in a second session, the same gap as F-5.
   Evidence 7f20c987:126 (10:45, config-session-1 permission-denied), feacae74:114.
 
-### P-20261125-2: one blocking question at a time, every ad-hoc question a task
+### P-20261125-D2: one blocking question at a time, every ad-hoc question a task
 
 - **Date:** 2026-11-25 (analyst report of that day)
 - **Target:** `SKILL.md`
@@ -67,7 +71,7 @@ Findings cited:
 - **F-10** (other, `SKILL.md`): the user twice had to ask why tasks were waiting or stuck. Evidence 59f1c32e:3284
   (15:24, "T2-7 why we still waiting?"), :4104 (17:10, "now start t2/4/5 why thay stuck").
 
-### P-20261125-3: read a session's state before clear, extend or dispatch
+### P-20261125-D3: read a session's state before clear, extend or dispatch
 
 - **Date:** 2026-11-25 (analyst report of that day)
 - **Target:** `SKILL.md`
@@ -93,7 +97,7 @@ Findings cited:
 - **F-10** (other, `SKILL.md`): the user twice had to ask why tasks were waiting or stuck. Evidence 59f1c32e:3284
   (15:24, "T2-7 why we still waiting?"), :4104 (17:10, "now start t2/4/5 why thay stuck").
 
-### P-20261125-4: first-run setup asks for the logs folder and names the accepted models
+### P-20261125-D4: first-run setup asks for the logs folder and names the accepted models
 
 - **Date:** 2026-11-25 (analyst report of that day)
 - **Target:** `SKILL.md`
@@ -112,7 +116,7 @@ Findings cited:
   "puppet: --model must be opus, sonnet, haiku or a claude-* id, got "fable""), :1461 (user: "use
   [backend-session-2] if you need cloude models" (names neutralized)).
 
-### P-20261125-5: a worker stops and reports a classifier denial of a user-authorised action
+### P-20261125-D5: a worker stops and reports a classifier denial of a user-authorised action
 
 - **Date:** 2026-11-25 (analyst report of that day)
 - **Target:** `worker-brief.md`
@@ -131,7 +135,7 @@ Findings cited:
 - **F-5** (brief-missing-rule, `worker-brief.md`): b7's PowerShell `Remove-Item` on shallow.lock was refused by a deny
   rule, so the user ran it by hand. Evidence feacae74:114 (13:24, permission-denied), 59f1c32e:1729.
 
-### P-20261125-6: the master hands verification to a session
+### P-20261125-D6: the master hands verification to a session
 
 - **Date:** 2026-11-25 (analyst report of that day)
 - **Target:** `SKILL.md`
