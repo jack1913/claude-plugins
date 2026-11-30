@@ -491,3 +491,17 @@ test("mod: a board server that exits is started again, but not before 30 s", asy
   assert.equal(t.calls.spawn.length, 2);
   assert.equal(t.calls.spawn[0].argv.at(-1), "8747", "the default port");
 });
+
+test("server: /tasks.js carries the written map, read from the disk on every request (T102)", async () => {
+  await withBoard(async ({ port, f }) => {
+    const body = (await call(port, { url: "/tasks.js" })).text;
+    const sandbox = { window: {} };
+    vm.runInNewContext(body, sandbox);
+    const rpath = path.join(f.reports, "r.html").replace(/\\/g, "/");
+    assert.deepEqual({ ...sandbox.window.DASH.written }, { [rpath]: true });
+    fs.rmSync(path.join(f.reports, "r.html"));
+    const again = { window: {} };
+    vm.runInNewContext((await call(port, { url: "/tasks.js" })).text, again);
+    assert.deepEqual({ ...again.window.DASH.written }, { [rpath]: false });
+  });
+});

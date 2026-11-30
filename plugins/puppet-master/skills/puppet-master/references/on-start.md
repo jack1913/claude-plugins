@@ -64,8 +64,8 @@ do "A stand-in master" below.
    each with its state and its session. It holds the sessions list (each session in your care: its
    name, role, job, state and measured context), and for each open task, what it needs from the
    user: each ask as its own record in `asks[]`, with its id, its task and the data to decide on.
-   Reports are written straight into `tasks.js` (`reports: [{label, path, pending}]`, HTML pages with
-   full paths). A finished task whose report the user has not read is `pending-report`, not counted
+   Reports are written straight into `tasks.js` (`reports: [{label, path}]`, HTML pages with full paths;
+   no pending flag: the page shows a path whose file is not on disk as "not written yet"). A finished task whose report the user has not read is `pending-report`, not counted
    as waiting (A62, 2026-11-26: "new list item status, 'pending report' which tells me nothing waits
    there but it s thing to read"); its "Mark seen" button (A64: "button next to it marking showed")
    shows it done in that browser and gives the user a line for you, "seen on the task page: T22

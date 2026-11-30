@@ -360,9 +360,9 @@ test("the page: Side questions, the user's side questions to the master, the new
 });
 
 test("the page: a task link in Questions opens the related report beside and jumps to the task (T46)", () => {
-  const board = { ...BOARD,
+  const board = { ...BOARD, written: { "/x/later.html": false },
     asks: [...BOARD.asks, { id: "A20", task: "T4", state: "open", question: "q", facts: [{ label: "Draft", text: "the draft", kind: "link", path: "/x/draft.html" }] }],
-    tasks: BOARD.tasks.map((x) => (x.id === "T7" ? { ...x, reports: [{ label: "old", path: "/x/old.html" }, { label: "new", path: "/x/new.html" }, { label: "later", path: "/x/later.html", pending: true }] } : x)) };
+    tasks: BOARD.tasks.map((x) => (x.id === "T7" ? { ...x, reports: [{ label: "old", path: "/x/old.html" }, { label: "new", path: "/x/new.html" }, { label: "later", path: "/x/later.html" }] } : x)) };
   const els = renderPage(board);
   const rel = (t, a) => JSON.stringify(els.sandbox.relatedReport(t, a));
   // the user, 11-27: "link from main questions tab should open related report and also move to taks list like s now"
@@ -401,7 +401,7 @@ test("the report panel: a report that caps its own width gets the panel's width,
 });
 
 test("the page: a report not written yet reads as such, muted and with no link (T46)", () => {
-  const board = { ...BOARD, tasks: [{ id: "T1", status: "running", title: "x", reports: [{ label: "T1 report · pending", path: "/x/later.html", pending: true }, { label: "the plan", path: "/x/plan.html" }] }] };
+  const board = { ...BOARD, written: { "/x/later.html": false }, tasks: [{ id: "T1", status: "running", title: "x", reports: [{ label: "T1 report · pending", path: "/x/later.html" }, { label: "the plan", path: "/x/plan.html" }] }] };
   const t = renderPage(board, { tab: "tasks", open: ["T1"] })["pane-tasks"].innerHTML;
   assert.match(t, /<span class="pend" title="\/x\/later.html">T1 report <i>· not written yet<\/i><\/span>/);
   assert.ok(!/data-url="[^"]*later/.test(t), "no link to a page that does not exist");
@@ -790,4 +790,73 @@ test("the report panel: the frame keeps its pointer events while dragged, and a 
   assert.ok(!/#pframe \{[^}]*pointer-events:\s*none/.test(html), "the report's frame never loses its pointer events");
   for (const end of ['grip.addEventListener("pointerup", endDrag)', 'grip.addEventListener("pointercancel", endDrag)', 'grip.addEventListener("lostpointercapture", endDrag)',
     'window.addEventListener("blur", endDrag)', 'window.addEventListener("pointerup", endDrag)', "!(e.buttons & 1)) endDrag(e)"]) assert.ok(html.includes(end), `no ${end}`);
+});
+
+// ---- T102 C2 (T90 Job 2): a report is written when its file is on disk; the hand-set `pending` flag is gone ----
+test("the page: a report is 'not written yet' when the data's written map says its file is missing, and the old pending flag counts for nothing (T102)", () => {
+  const board = {
+    ...BOARD,
+    written: { "/x/later.html": false, "/x/plan.html": true },
+    tasks: [{ id: "T1", status: "running", title: "x", reports: [{ label: "T1 report", path: "/x/later.html" }, { label: "the plan", path: "/x/plan.html", pending: true }] }],
+  };
+  const t = renderPage(board, { tab: "tasks", open: ["T1"] })["pane-tasks"].innerHTML;
+  assert.match(t, /<span class="pend" title="\/x\/later.html">T1 report <i>· not written yet<\/i><\/span>/);
+  assert.ok(!/data-url="[^"]*later/.test(t), "no link to a file that is not on disk");
+  assert.match(t, /<a class="doc" data-url="file:\/\/\/x\/plan.html"/, "pending: true no longer hides a file that is on disk");
+});
+
+test("the page: a Sent mark older than the ask's asked time is dropped; a newer one stays (T102, F-21)", () => {
+  const sentMarks = (at) => {
+    const els = renderPage(BOARD, { tab: "questions", ans: { A9: { state: "sent", at, nonce: "n", acked: true } } });
+    return Object.values(els).filter((e) => e && typeof e.innerHTML === "string").map((e) => e.innerHTML).join("\n");
+  };
+  assert.doesNotMatch(sentMarks("01-02 09:00"), /<span class="pill k-done">Sent<\/span>/, "A9 was asked 01-02 10:00: a mark from 09:00 is for an earlier ask");
+  assert.match(sentMarks("01-02 10:30"), /<span class="pill k-done">Sent<\/span>/);
+});
+
+test("sync-sessions.mjs writes the written map of the report files on disk and skips list's idle footer line (T102)", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "task-page-test-"));
+  try {
+    fs.copyFileSync(path.join(TEMPLATE, "sync-sessions.mjs"), path.join(dir, "sync-sessions.mjs"));
+    const there = path.join(dir, "there.html").replace(/\\/g, "/");
+    const gone = path.join(dir, "gone.html").replace(/\\/g, "/");
+    fs.writeFileSync(there, "<h1>r</h1>");
+    fs.writeFileSync(
+      path.join(dir, "tasks.js"),
+      [
+        "window.DASH = {",
+        '  updated: "2026-01-02 08:00",',
+        '  sessionsAsOf: "08:00",',
+        "  sessions: [],",
+        `  tasks: [{ id: "T1", reports: [{ label: "a", path: ${JSON.stringify(there)} }, { label: "b", path: ${JSON.stringify(gone)} }, { label: "c", path: "https://example.com/x.html" }] }]`,
+        "};",
+        "",
+      ].join("\n"),
+    );
+    const fake = path.join(dir, "fake-puppet.mjs");
+    fs.writeFileSync(
+      fake,
+      'console.log("w-1  99538  10%  idle  (window 1000000 from default)  model claude-sonnet-5-5 medium  interactive worker clean  mod on (asked)");\n' +
+        'console.log("idle: w-1; queued on the page: T1, T7");\n',
+    );
+    execFileSync("node", [path.join(dir, "sync-sessions.mjs"), "--puppet", fake, "--file", path.join(dir, "tasks.js")], { encoding: "utf8" });
+    const sandbox = { window: {} };
+    vm.runInNewContext(fs.readFileSync(path.join(dir, "tasks.js"), "utf8"), sandbox);
+    assert.equal(JSON.stringify(sandbox.window.DASH.sessions.map((s) => s.name)), '["w-1"]', "the footer line is no session");
+    assert.deepEqual({ ...sandbox.window.DASH.written }, { [there]: true, [gone]: false });
+    // run again: the block is replaced, not added twice
+    execFileSync("node", [path.join(dir, "sync-sessions.mjs"), "--puppet", fake, "--file", path.join(dir, "tasks.js")], { encoding: "utf8" });
+    assert.equal((fs.readFileSync(path.join(dir, "tasks.js"), "utf8").match(/written:/g) || []).length, 1);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the template tasks.js documents the written map and no longer the pending flag (T102)", () => {
+  const text = read("tasks.js");
+  assert.ok(text.includes("written"), "written is documented");
+  assert.ok(!/reports .*\{ label, path, pending \}/.test(text), "the pending flag is gone from the shape comment");
+  const sandbox = { window: {} };
+  vm.runInNewContext(text, sandbox);
+  assert.ok("written" in sandbox.window.DASH);
 });

@@ -738,6 +738,8 @@
     const answered = asks.filter(a => a.state === "answered").sort((a, b) => num(a.id) - num(b.id));      // by id, lowest first
     // an ask the master has recorded as answered no longer keeps a draft or a sent mark here
     for (const a of answered) if (ans[a.id]) { delete ans[a.id]; saveAns(); }
+    // a Sent mark from before the ask was asked (again) is for the earlier ask: "MM-DD HH:MM" strings compare in time order
+    for (const a of openAsks) if (ans[a.id] && ans[a.id].state === "sent" && a.asked && ans[a.id].at && ans[a.id].at < a.asked) { delete ans[a.id]; saveAns(); }
     const askBy = {};
     openAsks.forEach(a => { (askBy[a.task] = askBy[a.task] || []).push(a); });
     // Drop seen marks the master has folded in (the task is no longer pending-report in tasks.js).
@@ -933,10 +935,13 @@
         + (p.head ? `<div style="font-weight:600;margin-top:6px">${linkRefs(p.head)}</div>` : "") + `<div class="tx${len > 1200 ? " cols" : ""}">${linkRefs(p.text)}</div></div>`;
     }).join("");
   }
+  // A report is written when its file is on disk: the data's `written` map (the board server reads the disk on every
+  // request; sync-sessions.mjs writes it for a page opened as a file) says false for a missing one. No hand-set flag.
+  function repWritten(rep) { const w = (window.DASH || {}).written; return !!rep.path && !(w && w[rep.path] === false); }
   // a report line: a link that opens in the panel, ↗ for a new window; not written yet: a muted note, never a chip that looks like a deliverable
   function repHtml(x, rep) {
     const t = x.t;
-    if (rep.pending || !rep.path) return `<div class="rep"><span class="pend" title="${esc(rep.path || "")}">${esc(String(rep.label || "report").replace(/\s*(\(pending\)|· pending)\s*$/, ""))} <i>· not written yet</i></span></div>`;
+    if (!repWritten(rep)) return `<div class="rep"><span class="pend" title="${esc(rep.path || "")}">${esc(String(rep.label || "report").replace(/\s*(\(pending\)|· pending)\s*$/, ""))} <i>· not written yet</i></span></div>`;
     const u = fileUrl(rep.path), unread = x.key === "pend";
     return `<div class="rep${unread ? " unread" : ""}">${unread ? `<i class="rd"></i>` : ""}<a class="doc${panel && panel.url === u ? " cur" : ""}" data-url="${esc(u)}" data-label="${esc(t.id + ": " + rep.label)}" data-task="${esc(t.id)}">${esc(rep.label)}</a>`
       + `<a class="nw" href="${esc(u)}" target="_blank" title="Open in a new window">↗</a></div>`;
@@ -1134,7 +1139,7 @@
   // the empty panel: a hint and the newest unread reports (a pending-report task's newest written report; higher task id first)
   function renderPanelEmpty(M) {
     const un = M.tasks.filter(x => x.key === "pend").sort((a, b) => b.n - a.n).flatMap(x => {
-      const r = (x.t.reports || []).filter(y => y.path && !y.pending).slice(-1)[0]; return r ? [[x, r]] : []; }).slice(0, 5);
+      const r = (x.t.reports || []).filter(repWritten).slice(-1)[0]; return r ? [[x, r]] : []; }).slice(0, 5);
     document.getElementById("pempty").innerHTML = `<div class="empty">Nothing opened yet. Click a report link in a row and it opens here, beside the list. A new window opens only from ↗.</div>`
       + (un.length ? `<h4>Newest unread reports</h4>` + un.map(([x, r]) => `<div class="ur"><i class="rd"></i><div><a class="doc" data-url="${esc(fileUrl(r.path))}" data-label="${esc(x.t.id + ": " + r.label)}" data-task="${esc(x.t.id)}">${esc(r.label)}</a>`
         + `<div class="tt">${esc(x.t.id)} · ${esc(x.t.title.length > 70 ? x.t.title.slice(0, 69) + "…" : x.t.title)}</div></div></div>`).join("") : `<h4>No unread report</h4>`);
@@ -1228,7 +1233,7 @@
     const f = a && (a.facts || []).find(x => x.kind === "link" && (x.path || x.text));
     if (f) return { url: fileUrl(f.path || f.text), label: taskId + ": " + (f.text || f.label), task: taskId };
     const t = (D.tasks || []).find(x => x.id === taskId);
-    const r = t && (t.reports || []).filter(x => x.path && !x.pending).slice(-1)[0];   // reports are kept oldest first
+    const r = t && (t.reports || []).filter(repWritten).slice(-1)[0];   // reports are kept oldest first
     return r ? { url: fileUrl(r.path), label: taskId + ": " + r.label, task: taskId } : null;
   }
   const toggle = (set, key, id) => { set.has(id) ? set.delete(id) : set.add(id); store.set(key, [...set]); };

@@ -24,7 +24,8 @@ if (!existsSync(PUPPET)) {
 // --group lists another master's group (the helper's own --group option); without it, the helper's default.
 const GROUP = arg("--group");
 const out = execFileSync(process.execPath, [PUPPET, ...(GROUP ? ["--group", GROUP] : []), "list"], { encoding: "utf8" });
-const rows = out.trim().split(/\r?\n/).filter(Boolean).map(line => {
+// `list` ends with a footer line ("idle: a, b; queued on the page: T1"): it is no session
+const rows = out.trim().split(/\r?\n/).filter(l => l && !/^idle: /.test(l)).map(line => {
   const name = line.split(/\s+/)[0];
   const tokens = line.split(/\s+/)[1];
   // A line with no token count, such as "u1  changed  (new session id: ask the user whether it was cleared)":
@@ -61,5 +62,17 @@ s = s.replace(/^[ \t]*"?updated"?: *".*",/m, () => `  updated: "${stamp}",`);
 const asOf = `  sessionsAsOf: "${stamp.slice(11)}",`;
 const AS_OF = /^[ \t]*"?sessionsAsOf"?: *".*",/m;
 s = AS_OF.test(s) ? s.replace(AS_OF, () => asOf) : s.replace(/^  sessions: \[/m, () => asOf + "\n  sessions: [");
+// `written`: which report files are on disk, for a page opened from disk (a page the board server
+// serves gets the same map, read fresh, from the server). One line, replaced each run.
+const written = {};
+for (const m of s.matchAll(/"path"\s*:\s*"((?:[^"\\]|\\.)*)"|\bpath\s*:\s*"((?:[^"\\]|\\.)*)"/g)) {
+  let p;
+  try { p = JSON.parse(`"${m[1] ?? m[2]}"`); } catch { continue; }
+  if (/^https?:\/\//.test(p) || !/^([A-Za-z]:[\\/]|\/)/.test(p)) continue;
+  written[p] = existsSync(p.replace(/#.*$/, ""));
+}
+const WRITTEN = /^[ \t]*"?written"?: *\{.*\},[ \t]*$/m;
+const writtenLine = `  written: ${JSON.stringify(written)},`;
+s = WRITTEN.test(s) ? s.replace(WRITTEN, () => writtenLine) : s.replace(/^[ \t]*"?sessionsAsOf"?: *".*",/m, m => m + "\n" + writtenLine);
 writeFileSync(FILE, s);
 console.log(rows.map(r => `${r.name} | ${r.state} | ${r.model} | ${r.job} | ${r.context}`).join("\n"));

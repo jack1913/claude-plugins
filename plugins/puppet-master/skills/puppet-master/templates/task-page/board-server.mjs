@@ -109,6 +109,21 @@ export function reportDirs(tasksJs) {
   return [...dirs];
 }
 
+// Which of the files tasks.js names as a report (a `path:` that is an absolute file path, an "#anchor"
+// cut off) are on disk: { "<path>": true | false }. The page reads it as "written" (T90 Job 2: the
+// file decides, not a flag the master sets by hand). A URL is no file and is left out.
+export function writtenMap(tasksJs) {
+  const written = {};
+  for (const m of tasksJs.matchAll(/"path"\s*:\s*"((?:[^"\\]|\\.)*)"|\bpath\s*:\s*"((?:[^"\\]|\\.)*)"/g)) {
+    let p;
+    try { p = JSON.parse(`"${m[1] ?? m[2]}"`); } catch { continue; }
+    if (/^https?:\/\//.test(p) || !/^([A-Za-z]:[\\/]|\/)/.test(p)) continue;
+    const file = p.replace(/#.*$/, "");
+    try { written[p] = fs.statSync(file).isFile(); } catch { written[p] = false; }
+  }
+  return written;
+}
+
 export function createBoard({ dir, session, modDir, port = 0, now = () => Date.now(), maxPerMinute = 30 }) {
   if (!dir || !session || !modDir) throw new Error("createBoard needs dir, session and modDir");
   if (!/^[\w.-]{1,80}$/.test(session)) throw new Error("session is not a plain session id");
@@ -157,7 +172,10 @@ export function createBoard({ dir, session, modDir, port = 0, now = () => Date.n
         return send(res, 200, html.replace(/(<meta id="pmtoken" content=")[^"]*(")/, `$1${token}$2`), "text/html; charset=utf-8", { "x-frame-options": "DENY" });
       }
       if (url.pathname === "/tasks.js") {
-        try { return send(res, 200, fs.readFileSync(path.join(dir, "tasks.js")), "text/javascript; charset=utf-8"); } catch { return fail(res, 404, "no tasks.js in the board folder"); }
+        let js;
+        try { js = fs.readFileSync(path.join(dir, "tasks.js"), "utf8"); } catch { return fail(res, 404, "no tasks.js in the board folder"); }
+        // the report files' state is read from the disk on every request, after the master's data
+        return send(res, 200, `${js}\n;window.DASH && (window.DASH.written = ${JSON.stringify(writtenMap(js))});\n`, "text/javascript; charset=utf-8");
       }
       if (url.pathname.startsWith("/file/")) return serveFile(res, url.pathname);
       if (url.pathname === "/ping") {

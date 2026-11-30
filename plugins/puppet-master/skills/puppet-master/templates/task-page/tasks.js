@@ -60,6 +60,9 @@
 //               "not configured" when sync-epics.mjs ran without --jira (the Jira tab then says "Jira not configured")
 //   sessions    array of { name, state, model, job, context } (sync-sessions.mjs rewrites it from `puppet list`)
 //   sessionsAsOf "HH:MM" the list was read (sync-sessions.mjs rewrites it)
+//   written     { "<report path>": true | false }: whether each report's file is on disk. Never edited by hand: the board
+//               server adds it to every tasks.js it serves (read from the disk each time), and sync-sessions.mjs writes
+//               it for a page opened as a file. A path that is not in it is shown as a link
 //   previous    array of { label, days, tasks, open, path }: earlier work sets, linked from the sidebar, newest first;
 //               open: what was left open there, path: its master page (absolute path)
 //   sideQuestions array of the user's side questions to the master (asked beside the tasks, not an ask of a task);
@@ -85,9 +88,9 @@
 //     blocked   optional: what it is blocked on (shown as a Blocked pill on a task that is not done)
 //     who       the session or person that holds it; "name (what it does)" shows the brackets under the name
 //     evidence  where the result is, or "-"
-//     reports   optional array of { label, path, pending }: HTML pages, absolute paths or URLs (a "#anchor" is
-//               allowed), the oldest first (append a new one); pending: true when the page does not exist yet
-//               (shown muted, "not written yet", with no link)
+//     reports   optional array of { label, path }: HTML pages, absolute paths or URLs (a "#anchor" is
+//               allowed), the oldest first (append a new one). There is no pending flag: the file decides. A path
+//               whose file is not on disk shows muted as "not written yet", with no link (see `written`)
 //     sub       optional array of short lines, the newest first (add a new line on top): decisions, results, and
 //               each ask's line ("A57 ASKED 11-26: ...", "A57 ANSWERED 11-26: “...” — ...")
 window.DASH = {
@@ -99,6 +102,7 @@ window.DASH = {
   epicsAsOf: {},
   epics: [],
   sessionsAsOf: "",
+  written: {},
   sessions: [],
   previous: [],
   sideQuestions: [],

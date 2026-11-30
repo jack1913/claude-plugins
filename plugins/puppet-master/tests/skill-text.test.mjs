@@ -1227,3 +1227,7 @@ test("T102 C1: the helper text says status wins, the 90 s idle wait, taken-not-a
   assert.match(read("SKILL.md"), /`clear` a window whose row says `mod on` once it is idle \(it waits about 90 s\)/);
   assert.match(read("references/context.md"), /wait about 90 s for a working session to go idle, then refuse it/);
 });
+
+test("T102 C2: on-start says reports carry no pending flag; the page reads the file on disk", () => {
+  assert.match(read("references/on-start.md"), /`reports: \[\{label, path\}\]`[\s\S]*no pending flag: the page shows a path whose file is not on disk as "not written yet"/);
+});
