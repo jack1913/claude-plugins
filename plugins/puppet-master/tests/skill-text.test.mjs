@@ -627,6 +627,13 @@ test("test temp folders sit under the logs folder, never at a drive root; build 
   assert.match(read("worker-brief.md"), /Build output \(`--artifacts-path`, `bin\/`\)\s+goes in a gitignored folder inside the repository/);
 });
 
+test("every job that builds in a repository uses the same gitignored build folder there, named in the brief and overwritten each time (T77, A266)", () => {
+  const briefs = section(readSkill(), "Briefs").replace(/\s+/g, " ");
+  assert.match(briefs, /Every job that builds in a repository uses the same gitignored build folder there \(the brief names it, for example `<repo>\/build\/puppet`\), overwritten each time/);
+  assert.match(briefs, /overwritten each time\. Neither you nor the worker deletes it[^.]*stays until the user's one `!` line at the day's wrap-up/, "the folder stays until the wrap-up line, as before");
+  assert.doesNotMatch(briefs, /second job that builds in the same repository waits/, "the user: two concurrent builds on one repository are not needed");
+});
+
 test("services the master holds tools for are done by it or a worker, with the user's approval where it counts (carcare P-20261103-8)", () => {
   const relay = relayText();
   assert.match(relay, /outside service you hold tools for/);

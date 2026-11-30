@@ -130,7 +130,7 @@ Read this before you write or send any brief, the worker's or the analyst's.
     default home. Never offer a scratch path
     with a space as TMP. TMP and TEMP are for the test run's own files; build output
     (`--artifacts-path`, `bin/`) goes in a gitignored folder inside the repository, since tests
-    that look for the repository root fail from a build elsewhere (84 did, 2026-11-03). Neither you nor the worker deletes it, nor the files in it: it stays until the user's one `!` line at the day's wrap-up (When a job ends, step 4).
+    that look for the repository root fail from a build elsewhere (84 did, 2026-11-03). Every job that builds in a repository uses the same gitignored build folder there (the brief names it, for example `<repo>/build/puppet`), overwritten each time. Neither you nor the worker deletes it, nor the files in it: it stays until the user's one `!` line at the day's wrap-up (When a job ends, step 4).
   - `{{report_template}}`: the full path of `skills/puppet-master/templates/report/report.html`
     (the skill's folder plus that path), for every job whose deliverable is an HTML report; never
     the reference images. Delete the line when the job writes no report.
