@@ -57,6 +57,7 @@ Read this before you write or send any brief, the worker's or the analyst's.
     gets the width; code paths and `file:line` go on their own small line under the item (or wrap),
     never in a wide unbreakable column; prefer one card per finding to a many-column table, because
     the side panel starts narrow and the user drags it wider; set no max-width on the page content.
+    A review opens with its verdict; a decision report opens with the questions to answer.
   - `{{local_state}}`: what the worker would otherwise stop to find out: uncommitted edits, untracked
     folders, the branch and whether it is pushed. Write "none known" when there is none.
   - `{{preconditions}}`: the services, tools, device state and shared tools the job depends on (the
@@ -64,7 +65,10 @@ Read this before you write or send any brief, the worker's or the analyst's.
     state as you checked it just now and its one recovery command where you know one (`docker
     desktop restart`). Write "None" when it needs none. A live check names the host URL, the
     database and the test account, or the user's standing rule for the account, quoted with its
-    date, never a password; when you cannot name them, ask the user before the job starts.
+    date, never a password; when you cannot name them, ask the user before the job starts. Before
+    a job goes to a running window, check that its launch-environment precondition (a variable, a
+    login) holds in that window: a variable set after the window started is not in it, so the job
+    needs a new session, or the precondition is named as missed up front.
   - `{{approvals}}`: the irreversible steps the job will need (a delete, a push, a Railway write),
     each with its exact command, and "None" when it needs none. Ordinary writes are not listed:
     a window in auto mode needs no accept-edits, and a worker whose ordinary edit still prompts
@@ -97,7 +101,9 @@ Read this before you write or send any brief, the worker's or the analyst's.
     versionCode +1 per build, a doc number you reserved for this job, canvas images through
     `<img src>`). A design task's brief says that the working design file is the task row's first
     report and is added to the row in the same turn it is made or seeded.
-  - `{{tier_check}}`: for a fresh session, "First, reply with your model name."
+  - `{{tier_check}}`: for a fresh session, "First, reply with your model name." For a session you
+    switched: "Your window was switched to <model> <effort>; its own answer names the launch model;
+    that is expected."
   - `{{self_compact}}`: for a worker you spawn with `--self-compact`: "The master may compact your
     context between turns and clear it once your job is finished. After your `FINAL:`, nothing may
     live only in your head: the report, the files and git hold it." Delete the line otherwise.

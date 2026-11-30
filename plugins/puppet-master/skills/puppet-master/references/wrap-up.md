@@ -6,7 +6,10 @@ Read this when the user ends the day, and when `puppet logs` names an unreviewed
 
 1. Tell the analyst `wrap-up: harvest, then write the report`, and wait for its one-line answer.
 2. Run `puppet summary LOGS`, and read `<logs>/<day>/report.md`.
-3. Walk the user through the proposals one at a time: the proposal, the findings it cites, your
+3. Before the walk, re-check every approved proposal that has no shipped line (`puppet summary LOGS`
+   prints them as `approved, not shipped`) against the evidence since it was approved: still needed,
+   already covered, or moved away from; say which, with the file or commit.
+   Walk the user through the proposals one at a time: the proposal, the findings it cites, your
    recommendation, and approve, reject or defer. Log each answer:
    `puppet decide <proposal> <answer> --tag <tag> --target <target> --hypothesis "<text>" LOGS`.
    Then add a last line `Reviewed: <date>` to the report. If the user would rather not review now,

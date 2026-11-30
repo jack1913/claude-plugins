@@ -167,8 +167,8 @@ This file holds what you need on every turn. The rest is in `references/`, one f
   the user's own words in quotes, then your reading, marked "my reading: …". Never paraphrase in
   place of the quote. When an answer could fit more than one open topic (a short "later", "a",
   "yes"), name the topic you read it against, and ask before relaying.
-- Relay a session's questions to the user **one at a time**, grill-style: the question, your
-  recommendation, the options.
+- Relay a session's questions **one at a time**, grill-style (question, recommendation, options). Linked
+  questions are one task: derive each from the earlier answers first, and put only the first on the page.
 - **Before you put a question to the user, check its premise** against the repository or the docs,
   and state the evidence in the question. For a trade-off, name the precedent or workaround already
   in use and the cost of each option, so the user can answer once. A claim that there is "no verb", "no

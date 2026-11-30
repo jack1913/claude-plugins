@@ -1245,3 +1245,21 @@ test("T102 C4: on-start writes the board file when a page is continued, and name
   assert.match(s, /without it the link and the reply check do not run/);
   assert.match(s, /check each reply of yours against the page \(`check-reply\.mjs`\)/);
 });
+
+test("T102 C5: the worker brief, briefs.md, wrap-up.md and SKILL.md carry the T90 Job 5 lines and the three F-lines", () => {
+  const flat = (s) => s.replace(/\s+/g, " ");
+  const brief = flat(read("worker-brief.md"));
+  for (const line of [
+    "A question that offers options names how the code already solves the same problem (`file:line`) and each option's cost.",
+    "A command or tool call your permission mode refuses is a question to the master, never one to the user in your window.",
+    "A subagent's prompt carries this write scope. A read-only check runs as one plain command, with no chaining, no redirect and no write; a cache probe counts as a write.",
+    "A claim that something does not exist names every place you searched. A dry run lists each item as its own target.",
+    "Deferred tools (a browser, a connector) are loaded with ToolSearch: load them before you report a tool missing.",
+  ]) assert.ok(brief.includes(line), `worker-brief.md lacks: ${line}`);
+  const briefs = flat(read("references/briefs.md"));
+  assert.ok(briefs.includes("A review opens with its verdict; a decision report opens with the questions to answer."));
+  assert.ok(briefs.includes("Before a job goes to a running window, check that its launch-environment precondition (a variable, a login) holds in that window"));
+  assert.ok(briefs.includes('For a session you switched: "Your window was switched to <model> <effort>; its own answer names the launch model; that is expected."'));
+  assert.ok(flat(read("references/wrap-up.md")).includes("Before the walk, re-check every approved proposal that has no shipped line (`puppet summary LOGS` prints them as `approved, not shipped`)"));
+  assert.ok(flat(read("SKILL.md")).includes("Linked questions are one task: derive each from the earlier answers first, and put only the first on the page."));
+});
