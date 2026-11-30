@@ -10,9 +10,9 @@ import { fileURLToPath } from "node:url";
 const PLUGIN_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TEMPLATE = path.join(PLUGIN_DIR, "skills", "puppet-master", "templates", "task-page");
 const read = (name) => fs.readFileSync(path.join(TEMPLATE, name), "utf8");
-const FILES = ["index.html", "tasks.js", "sync-sessions.mjs", "sync-epics.mjs", "board-server.mjs"];
+const FILES = ["index.html", "tasks.js", "sync-sessions.mjs", "sync-epics.mjs", "board-server.mjs", "check-reply.mjs"];
 
-test("the task-page template ships its five files (the board server too) and no add-reports script", () => {
+test("the task-page template ships its files (the board server and the reply check too) and no add-reports script", () => {
   for (const f of FILES) assert.ok(fs.existsSync(path.join(TEMPLATE, f)), `missing ${f}`);
   assert.ok(!fs.existsSync(path.join(TEMPLATE, "add-reports.mjs")), "reports are written straight into tasks.js");
 });

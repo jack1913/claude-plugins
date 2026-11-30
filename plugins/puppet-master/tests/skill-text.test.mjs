@@ -1112,7 +1112,7 @@ test("at start the master asks once whether to open a new task page or continue 
   const step7 = flat(read("references/on-start.md"));
   assert.match(step7, /Unless the user already said which, ask once at start, in the same question as step 2 or right after it: open a new page \(ids from T1 and A1; the earlier set goes into the Previous work sets list in the sidebar, with the path to its page\), or continue the last page/);
   assert.match(step7, /"lets make it ask at start if to open new or continue old\/last, if not said explicitly on start"/);
-  assert.match(step7, /To continue, keep the page you had; for a new page, copy the template folder/);
+  assert.match(step7, /To continue, keep the page you had and write `<mod folder>\/board\/<your session id>\.json` for this session[\s\S]*For a new page, copy the template folder/);
   assert.match(step7, /on a new page, one line at most, with the earlier set's page path/);
   const page = flat(fs.readFileSync(path.join(SKILL_DIR, "templates", "task-page", "tasks.js"), "utf8").replace(/^\/\/ ?/gm, ""));
   assert.match(page, /At start the master asks once, unless the user said which: a new page \(ids from T1 and A1; the earlier set goes into `previous`\) or the last page continued/);
@@ -1237,4 +1237,11 @@ test("T102 C3: on-start stops and asks when PUPPET_ROOT is unset; the skill text
   assert.match(read("references/on-start.md"), /check `PUPPET_ROOT`: when it is unset \(and the plugin option `puppet_root` is empty\), stop and ask the\s+user for the root folder/i);
   assert.match(read("references/jobs.md"), /`puppet-master\/work-sets` folder under the root/);
   assert.doesNotMatch(readSkill(), /temp[ -]plans/i);
+});
+
+test("T102 C4: on-start writes the board file when a page is continued, and names the reply check", () => {
+  const s = read("references/on-start.md");
+  assert.match(s, /To continue, keep the page you had and write `<mod folder>\/board\/<your session id>\.json`\s+for this session/);
+  assert.match(s, /without it the link and the reply check do not run/);
+  assert.match(s, /check each reply of yours against the page \(`check-reply\.mjs`\)/);
 });

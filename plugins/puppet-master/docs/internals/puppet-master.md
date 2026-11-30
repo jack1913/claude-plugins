@@ -346,6 +346,17 @@ answers the master's asks on the task page instead of typing in the master's win
   range held ends it, with `no free port from … to …` in the mod's log. After a `/clear` of
   the master the server keeps the old session id's inbox (a master is not cleared by the helper).
 
+- **The reply check.** `templates/task-page/check-reply.mjs` compares the master's last reply with `tasks.js`: a
+  report path the reply names whose file is not on disk, "nothing waits" while an ask is open, an ask id the page does
+  not have, and a task id called done (or running) that the page shows otherwise. The mod's `turn.complete` hook runs it
+  on the master's final answer where `board/<session id>.json` exists (it writes the answer to `reply/<session id>.txt`
+  and runs `node check-reply.mjs --tasks <board dir>/tasks.js --reply <that file>`), logs one line with `$.ui.log`
+  (drawn dim, never sent to the model) and keeps the findings, which the next `prompt.submit` carries as `context`
+  (hidden from the user, once). A subagent's end, an aborted turn and an empty answer are skipped, and a failing check
+  is logged once and never stops the turn. Verified: `tests/check-reply.test.mjs` (the check, its CLI, and the hooks
+  against a fake `$`). Not verified: a real Claude session drawing the line and delivering the context; only the type
+  file's doc comments say so.
+
 **What the server checks** (`board-server.mjs`, header comment; every row has a test in `tests/channel.test.mjs`):
 it binds `127.0.0.1` only; every request needs `Host: 127.0.0.1:<port>` (DNS rebinding); a `POST` needs this run's
 random token in `x-pm-token` (written into the served page, so another site cannot read it), an `Origin` equal to the

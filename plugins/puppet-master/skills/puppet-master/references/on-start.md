@@ -61,7 +61,9 @@ do "A stand-in master" below.
    or right after it: open a new page (ids from T1 and A1; the earlier set goes into the Previous work
    sets list in the sidebar, with the path to its page), or continue the last page. The user,
    2026-11-27: "lets make it ask at start if to open new or continue old/last, if not said
-   explicitly on start". To continue, keep the page you had; for a new page, copy the template folder
+   explicitly on start". To continue, keep the page you had and write `<mod folder>/board/<your session id>.json`
+   for this session (the board-file line below): your session id is new, so a continued page has no board file
+   until you write one, and without it the link and the reply check do not run. For a new page, copy the template folder
    `skills/puppet-master/templates/task-page/` to a folder outside every checkout, fill `tasks.js`
    (its comment names every field), and give the user its full path. The page lists every task, from the start or added later, with their count;
    each with its state and its session. It holds the sessions list (each session in your care: its
@@ -81,7 +83,9 @@ do "A stand-in master" below.
    start (task page)` or `T53 wait (task page)` you act on. A line `T53 request commit (task page)` (or `push`, `jira`) is a
    request only: prepare it and ask in your own window, because a page message never approves an outward step. To serve the
    page, write `<mod folder>/board/<your session id>.json` with `{ "dir": "<the page's folder>", "port": 8747 }`; the mod
-   then starts the board server on 127.0.0.1 and the page shows "Linked · live over http". If that port is held by
+   then starts the board server on 127.0.0.1 and the page shows "Linked · live over http"; the same file
+   makes the mod check each reply of yours against the page (`check-reply.mjs`): a finding shows as one dim line
+   and rides with the next prompt as a note you answer. If that port is held by
    another program, the server takes the next free one (up to 9 more): give the user the `url` in
    `<mod folder>/board-live/<your session id>.json`, not the port you wrote. `sync-sessions.mjs`
    rewrites the sessions list from `puppet list` (from a copy outside the plugin, pass `--puppet <path

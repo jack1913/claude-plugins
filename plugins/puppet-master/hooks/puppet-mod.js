@@ -122,6 +122,8 @@ export function register(on) {
     lastSid: null,
     // The board server child: { running, port, retryAt, session }, or null before it was first started.
     board: null,
+    // The findings of the last reply check, as the text the next prompt carries; null when none are waiting.
+    findings: null,
   };
 
   // The switch. On the main loop only: a subagent keeps the model and effort it was given.
@@ -147,14 +149,27 @@ export function register(on) {
   on("turn.complete", async ($, e, next) => {
     st.turnRunning = false;
     st.promptAt = null;
-    return next(e);
+    const result = await next(e);
+    // The master's reply against the task page (A214 (b)): never stops the turn's end.
+    try {
+      await checkReply($, st, e);
+    } catch (err) {
+      await fail($, st, err);
+    }
+    return result;
   });
-  // Observes only: whatever happens here, the user's prompt goes on.
+  // Observes only, but for one thing: the findings of the last reply check ride along, once, as hidden
+  // context. Whatever happens here, the user's prompt goes on.
   on("prompt.submit", async ($, e, next) => {
     try {
       st.promptAt = await $.clock.now();
     } catch (err) {
       await fail($, st, err);
+    }
+    if (st.findings !== null) {
+      const context = st.findings;
+      st.findings = null;
+      return next({ ...e, context: [...(e.context ?? []), context] });
     }
     return next(e);
   });
@@ -350,6 +365,31 @@ async function ensureBoard($, st, { dir, sid, source, now }) {
       board.retryAt = (await $.clock.now()) + BOARD_RETRY_MS;
     }
   })();
+}
+
+// The reply check (A214 (b)), in the master's session: where board/<session>.json names the board folder, the
+// session's final answer is written to reply/<session>.txt and compared with that folder's tasks.js by
+// templates/task-page/check-reply.mjs. Findings give one dim line (not sent to the model) and wait, as text, to
+// ride with the next prompt as hidden context. A subagent's end, an interrupted turn and an empty answer are skipped.
+async function checkReply($, st, e) {
+  if (e.agentId !== undefined || e.reason !== "answer" || typeof e.answer !== "string" || e.answer.trim() === "") return;
+  const dir = await modDir($, st);
+  const sid = await $.session.id();
+  const cfg = await readJson($, `${dir}/board/${sid}.json`);
+  if (cfg === null || typeof cfg.dir !== "string" || cfg.dir === "") return;
+  const replyFile = `${dir}/reply/${sid}.txt`;
+  await $.fs.write(replyFile, e.answer);
+  const bin = (await $.env.get("PUPPET_NODE_BIN")) || "node";
+  const script = `${slash($.plugin.root)}/skills/puppet-master/templates/task-page/check-reply.mjs`;
+  const r = await $.process.run([bin, script, "--tasks", `${slash(cfg.dir)}/tasks.js`, "--reply", replyFile], { timeoutMs: 10000 });
+  if (r.exitCode !== 0) throw new Error(`reply check exited ${r.exitCode}: ${String(r.stderr).trim().slice(0, 200)}`);
+  const findings = JSON.parse(r.stdout).findings;
+  if (!Array.isArray(findings) || findings.length === 0) return;
+  const n = findings.length;
+  $.ui.log(`puppet-master reply check: ${n} finding${n === 1 ? "" : "s"}: ${findings.map((f) => f.text).join("; ").replace(/\s+/g, " ").slice(0, 400)}`);
+  st.findings =
+    `puppet-master reply check: your last reply disagrees with the task page. Fix the page or say what changed, before anything else:\n` +
+    findings.map((f) => `- ${f.text}`).join("\n");
 }
 
 // One message a tick from inbox/<session>/, the oldest first, submitted as a prompt. A message is refused when its
