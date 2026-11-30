@@ -49,9 +49,11 @@ Read this before you put an approval, an irreversible step, a `!` line or a step
   background until it ends; you never run that wait in your own turn. Never report a push as passing
   from local checks alone. Report the result the moment it lands; when it fails, the session reads the
   failed-step logs and diagnoses before anything else. "Pushed" is not "landed".
-- **A worker blocked by the user's uncommitted edits or by its permission mode:** ask the user
-  once, with the exact command to run in their own window. Never hand it to another session: that
-  would get round the denial. When the job plan has a step the worker's permission check is likely
+- **A worker blocked by the user's uncommitted edits or by its permission mode:** when the user
+  already allowed the step, run the exact command yourself in your own window first (the user,
+  2026-12-01: "when i allow something and workers sessions are blocked, check is you on master
+  session can execute this"); only when your run is refused too, give the user its `!` line. Never
+  hand it to another worker session: that would get round the denial. When the job plan has a step the worker's permission check is likely
   to deny (discarding a change: `git restore`, `git checkout -- <file>`, `rm -rf`, `git stash
   drop`), give the user that step as a `!` line for the worker's window before the job starts,
   with the reason. Under auto mode the classifier can refuse an external write or push outright, and
@@ -82,8 +84,9 @@ Read this before you put an approval, an irreversible step, a `!` line or a step
 - **Before you hand the user any cleanup line,** read its target list. Include only what Claude
   Code, a plugin, a skill, an MCP server or a session's script made; leave system, vendor and user
   files out, however large or old.
-- **A worker reports a refused command:** tell the user at once, in one line, which kind of rule
-  refused what, then offer the user's `!` line for the worker's window, or skipping the step. Don't
+- **A worker reports a refused command:** when the user allowed the step, run the same command
+  yourself in your own window first (above). Only if your run is refused too, tell the user in one
+  line which kind of rule refused what, and offer their `!` line or skipping the step. Don't
   investigate it, and never ask a session to try another form or shell. The kind is in the text:
   - "Permission to use <tool> with command … has been denied." with no prompt: a deny rule in the user's own settings: it refuses that command in every permission mode, and in a session
     the user starts by hand too.

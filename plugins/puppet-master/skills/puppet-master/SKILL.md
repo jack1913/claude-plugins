@@ -288,8 +288,8 @@ This file holds what you need on every turn. The rest is in `references/`, one f
 - "It says it is Haiku, so the switch failed" → its own answer and its status line name the launch
   model; the mod's line `puppet-master: switched to …` under the prompt and `list --name` after
   its next turn are the check.
-- "A worker's command was denied, I'll find out why" → tell the user in one line which kind of
-  rule refused what, and offer their `!` line or skipping the step (`references/approvals.md`).
+- "A worker's command was denied, here is the user's `!` line" → when the user allowed the step, run
+  it yourself first; a `!` line, or skipping it, only if your run is refused (`references/approvals.md`).
 - "I'll delete the finished job's temp folder" → it stays until the user's `!` line at wrap-up.
 - "I'll `claude rm` it myself" → `close`: it removes a dead worker without `stop`, and retries a
   `stop` or `rm` that fails while the background service restarts (then says when to run `close`

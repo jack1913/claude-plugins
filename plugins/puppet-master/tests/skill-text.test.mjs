@@ -192,8 +192,8 @@ test("the master re-reads what a brief asserts and asks the user once about a bl
   const briefs = section(skill, "Briefs");
   assert.match(briefs, /re-read\s+the\s+decisions\s+log/i);
   const relay = relayText();
-  assert.match(relay, /ask\s+the\s+user\s+once,\s+with\s+the\s+exact\s+command/);
-  assert.match(relay, /never\s+hand\s+it\s+to\s+another\s+session/i);
+  assert.match(relay, /run\s+the\s+exact\s+command\s+yourself\s+in\s+your\s+own\s+window\s+first/);
+  assert.match(relay, /never\s+hand\s+it\s+to\s+another\s+worker\s+session/i);
 });
 
 test("questions to the user carry a checked premise and the cost of each option (carcare P-20261102-1)", () => {
@@ -940,10 +940,17 @@ test("a refused command is explained to the user at once, by the kind of rule, n
   const ap = read("references/approvals.md");
   assert.match(ap, /"Permission to use <tool> with command … has been denied\."/);
   assert.match(ap, /a deny rule in the user's own settings: it refuses that command in every permission mode, and in a session\s+the user starts by hand too/);
-  assert.match(ap, /offer the user's `!` line for the worker's window, or skipping the step/);
+  assert.match(ap, /Only if your run is refused too, tell the user in one\s+line which kind of rule refused what, and offer their `!` line or skipping the step/);
   assert.match(ap, /auto mode classifier/);
   assert.match(ap, /built-in Claude Code safety check/);
-  assert.match(section(read("SKILL.md"), "Red flags"), /"A worker's command was denied, I'll find out why" →/);
+});
+
+test("a step the user allowed that a worker's permission check refused is run by the master first; a `!` line only if that run is refused too (the user, 2026-12-01)", () => {
+  const ap = read("references/approvals.md");
+  assert.match(ap, /when i allow something and workers sessions are blocked, check is you on master\s+session can execute this/);
+  assert.match(ap, /A worker reports a refused command:\*\* when the user allowed the step, run the same command\s+yourself in your own window first/);
+  assert.match(ap, /only when your run is refused too, give the user its `!` line/);
+  assert.match(section(read("SKILL.md"), "Red flags"), /"A worker's command was denied, here is the user's `!` line" → when the user allowed the step, run\s+it yourself first/);
 });
 
 // T68 (A143, the user, 2026-11-27: "The session runs it after the user has confirmed texts and applying/publishing"):
