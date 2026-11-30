@@ -1263,3 +1263,10 @@ test("T102 C5: the worker brief, briefs.md, wrap-up.md and SKILL.md carry the T9
   assert.ok(flat(read("references/wrap-up.md")).includes("Before the walk, re-check every approved proposal that has no shipped line (`puppet summary LOGS` prints them as `approved, not shipped`)"));
   assert.ok(flat(read("SKILL.md")).includes("Linked questions are one task: derive each from the earlier answers first, and put only the first on the page."));
 });
+
+test("standing rules are tasks.js standing[]; spawn refuses a brief without them (T106 C6, P-20261120-4)", () => {
+  assert.ok(flatBriefs().includes('`puppet spawn` refuses a worker brief that lacks the "Standing rules from the user:" line or any of those lines'));
+  const helper = read("references/helper.md").replace(/\s+/g, " ");
+  assert.ok(helper.includes("refuses a worker brief that lacks the \"Standing rules from the user:\" line or any rule of the page's `standing[]`"));
+  assert.ok(helper.includes("[--board <dir>]"));
+});

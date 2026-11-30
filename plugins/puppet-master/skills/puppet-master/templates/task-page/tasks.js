@@ -9,6 +9,12 @@
 //   updated     "YYYY-MM-DD HH:MM" (sync-sessions.mjs rewrites it)
 //   waitingNow  one line under the header, on every tab: what waits for the user now, or a note such as a stand-in
 //               master's; start it with "Nothing waits" when nothing does. The counts come from asks and tasks.
+//   standing    array of the user's standing rules, one line each, in the user's words.
+//               `puppet spawn` reads this list (the page named by --board, else the one in the mod's
+//               board file) and refuses a worker brief that lacks the "Standing rules from the user:" line or any
+//               rule of it, word for word (whitespace and case aside): paste the list unchanged into
+//               {{standing_rules}}. The page does not show it. The rules below are the ones seeded for the
+//               2026-11-30 day; edit the list at the start of a work set, and add a line when the user gives a rule
 //   asks        array of the asks (questions and actions for the user), each its own record; shown in the Questions tab
 //               grouped by their task, open ones in full, answered ones folded:
 //               { id, task, state, asked, question, options, facts, recommend, noHurry, answer, answered, movedFrom, thread, of }
@@ -98,6 +104,13 @@ window.DASH = {
   days: [],
   updated: "",
   waitingNow: "Nothing waits for you right now.",
+  standing: [
+    "Never create or name a D: temp plans folder or link.",
+    "No action on any frontend branch or PR.",
+    "Linked questions are one task, one at a time.",
+    "Pushes and merges only at the end of the day, on the user's word.",
+    "TEMP stays."
+  ],
   asks: [],
   epicsAsOf: {},
   epics: [],

@@ -59,7 +59,10 @@ test("launches claude --bg --name with the brief verbatim", async () => {
     assert.equal(call.cmd, "claude");
     assert.deepEqual(call.args, ["--bg", "--name", "w9", "--model", "sonnet", "--effort", "high", `${brief}\n${WORKER_END}\n`]);
     assert.equal(call.opts.cwd, "C:\\work\\repo");
-    assert.deepEqual(t.out, [`spawned w9 id=${t.fresh.id} in C:\\Work\\Repo (model sonnet, effort high)`]);
+    assert.deepEqual(t.out, [
+      "standing rules NOT checked: no board file in the mod folder",
+      `spawned w9 id=${t.fresh.id} in C:\\Work\\Repo (model sonnet, effort high)`,
+    ]);
   } finally {
     t.cleanup();
   }
@@ -227,7 +230,7 @@ test("--tier creative passes --model opus --effort high before the brief, and re
   try {
     assert.equal(await main(["spawn", "w9", "C:\\work\\repo", t.brief("job"), "--tier", "creative"], t.deps), 0);
     assert.deepEqual(bgCalls(t)[0].args, ["--bg", "--name", "w9", "--model", "opus", "--effort", "high", `job\n${WORKER_END}\n`]);
-    assert.match(t.out[0], /\(model opus, effort high\)$/);
+    assert.match(t.out.at(-1), /\(model opus, effort high\)$/);
     assert.equal(t.readRegistry().workers.w9.tier, "creative");
   } finally {
     t.cleanup();
@@ -262,7 +265,7 @@ test("no tier, model or effort starts the worker on the default: sonnet at mediu
   try {
     assert.equal(await main(["spawn", "w9", "C:\\work\\repo", t.brief("job")], t.deps), 0);
     assert.deepEqual(bgCalls(t)[0].args, ["--bg", "--name", "w9", "--model", "sonnet", "--effort", "medium", `job\n${WORKER_END}\n`]);
-    assert.match(t.out[0], /\(model sonnet, effort medium\)$/);
+    assert.match(t.out.at(-1), /\(model sonnet, effort medium\)$/);
   } finally {
     t.cleanup();
   }
@@ -291,6 +294,97 @@ test("an --effort outside the CLI's levels and an unknown tier are usage errors"
     assert.equal(await main(["spawn", "w9", "C:\\work\\repo", t.brief("job"), "--effort", "huge"], t.deps), 2);
     assert.equal(await main(["spawn", "w9", "C:\\work\\repo", t.brief("job"), "--tier", "fast"], t.deps), 2);
     assert.equal(bgCalls(t).length, 0);
+  } finally {
+    t.cleanup();
+  }
+});
+
+// ---- the page's standing rules (tasks.js standing[]) bind a worker's brief (T106 C6) ----
+
+const RULES = ["Never create or name a temp plans folder.", "Linked questions are one task, one at a time."];
+
+function boardWith(t, dashBody) {
+  const dir = path.join(t.dir, "board");
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "tasks.js"), `window.DASH = { tasks: [], asks: [], ${dashBody} };\n`);
+  return dir;
+}
+const withRules = (rules) => `- **Standing rules from the user:** ${rules.join(" ")}\nrest of the brief`;
+
+test("spawn refuses a worker brief that lacks the page's standing rules", async () => {
+  const t = spawnSetup();
+  try {
+    const board = boardWith(t, `standing: ${JSON.stringify(RULES)}`);
+    assert.equal(await main(["spawn", "w9", "C:\work\repo", t.brief("job with no rules"), "--board", board], t.deps), 2);
+    assert.match(t.err.join("\n"), /lacks the page's standing rules/);
+    assert.match(t.err.join("\n"), /no "Standing rules from the user:" line/);
+    assert.match(t.err.join("\n"), /Never create or name a temp plans folder/);
+    // the line is there, one rule is not
+    assert.equal(await main(["spawn", "w9", "C:\work\repo", t.brief(withRules([RULES[0]])), "--board", board], t.deps), 2);
+    assert.match(t.err.join("\n"), /missing "Linked questions are one task, one at a time\."/);
+    assert.doesNotMatch(t.err.at(-1), /missing "Never create/);
+    assert.equal(bgCalls(t).length, 0);
+  } finally {
+    t.cleanup();
+  }
+});
+
+test("spawn takes a worker brief that carries every standing rule, whitespace and case aside", async () => {
+  const t = spawnSetup();
+  try {
+    const board = boardWith(t, `standing: ${JSON.stringify(RULES)}`);
+    const lines = withRules([RULES[0].toUpperCase(), RULES[1].replace(/ /g, "  ")]);
+    assert.equal(await main(["spawn", "w9", "C:\work\repo", t.brief(lines), "--board", board], t.deps), 0);
+    assert.equal(bgCalls(t).length, 1);
+    assert.ok(!t.out.some((l) => l.includes("NOT checked")));
+  } finally {
+    t.cleanup();
+  }
+});
+
+test("the analyst's brief is not held to the standing rules", async () => {
+  const t = spawnSetup();
+  try {
+    const board = boardWith(t, `standing: ${JSON.stringify(RULES)}`);
+    const p = path.join(t.dir, "analyst.md");
+    fs.writeFileSync(p, "analyst job\n<!-- end of the puppet-master analyst brief: keep this line -->\n");
+    assert.equal(await main(["spawn", "w9", "C:\work\repo", p, "--board", board], t.deps), 0);
+  } finally {
+    t.cleanup();
+  }
+});
+
+test("a page with no standing[] list is said plainly, not checked silently", async () => {
+  const t = spawnSetup();
+  try {
+    const board = boardWith(t, "days: []");
+    assert.equal(await main(["spawn", "w9", "C:\work\repo", t.brief("job"), "--board", board], t.deps), 0);
+    assert.match(t.out[0], /standing rules NOT checked: .*has no standing\[\] list/);
+  } finally {
+    t.cleanup();
+  }
+});
+
+test("an unreadable tasks.js is an error, not a skipped check", async () => {
+  const t = spawnSetup();
+  try {
+    assert.equal(await main(["spawn", "w9", "C:\work\repo", t.brief("job"), "--board", path.join(t.dir, "nowhere")], t.deps), 1);
+    assert.match(t.err.join("\n"), /cannot read .*tasks\.js/);
+    assert.equal(bgCalls(t).length, 0);
+  } finally {
+    t.cleanup();
+  }
+});
+
+test("without --board the page is the one the mod's board file names", async () => {
+  const t = spawnSetup();
+  try {
+    const board = boardWith(t, `standing: ${JSON.stringify(RULES)}`);
+    const mod = path.join(t.dir, "puppet-master", "mod", "board");
+    fs.mkdirSync(mod, { recursive: true });
+    fs.writeFileSync(path.join(mod, "s1.json"), JSON.stringify({ dir: board }));
+    assert.equal(await main(["spawn", "w9", "C:\work\repo", t.brief("job")], t.deps), 2);
+    assert.match(t.err.join("\n"), /lacks the page's standing rules/);
   } finally {
     t.cleanup();
   }

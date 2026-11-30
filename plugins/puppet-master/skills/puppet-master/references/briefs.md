@@ -18,6 +18,9 @@ Read this before you write or send any brief, the worker's or the analyst's.
   word: it lives in `{{standing_rules}}`, never left to a summary or an earlier brief. When a
   tool writes outside the repository by default, name the flag that keeps its output in place
   (such as a screenshot tool's `--out <folder>`), not only the folder.
+- The user's standing rules are `standing[]` in the live page's tasks.js, one line each; `puppet spawn`
+  refuses a worker brief that lacks the "Standing rules from the user:" line or any of those lines.
+  Add a line when the user gives a rule.
 - Keep a "standing answers" block on the live task page: what the user answered today that every
   later brief needs (a certificate already accepted, reports are HTML with their full path,
   brainiac runs from the brain root, a standing yes with the exact commands it covers). Paste it

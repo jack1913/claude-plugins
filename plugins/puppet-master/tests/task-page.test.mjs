@@ -860,3 +860,15 @@ test("the template tasks.js documents the written map and no longer the pending 
   vm.runInNewContext(text, sandbox);
   assert.ok("written" in sandbox.window.DASH);
 });
+
+test("tasks.js seeds standing[] with the user's rules and documents it (T106 C6)", () => {
+  const text = read("tasks.js");
+  const sandbox = { window: {} };
+  vm.runInNewContext(text, sandbox);
+  const rules = sandbox.window.DASH.standing;
+  assert.equal(rules.length, 5);
+  for (const word of ["temp plans", "frontend", "Linked questions", "end of the day", "TEMP stays"]) {
+    assert.ok(rules.some((r) => r.includes(word)), `standing[] lacks the ${word} rule`);
+  }
+  assert.ok(text.includes("`puppet spawn` reads this list"));
+});

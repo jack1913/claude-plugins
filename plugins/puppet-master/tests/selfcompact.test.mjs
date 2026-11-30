@@ -392,7 +392,7 @@ test("spawn --self-compact opts the worker in; without it only the role is writt
       assert.equal(await main(["spawn", "w9", "C:\\work\\repo", brief, "--effort", "high", ...(flag ? ["--self-compact"] : [])], t.deps), 0);
       assert.equal(JSON.parse(fs.readFileSync(path.join(t.dir, "mod", "roles", `${fresh.sessionId}.json`), "utf8")).role, "worker");
       assert.equal(fs.existsSync(path.join(t.dir, "mod", "optin", `${fresh.sessionId}.json`)), flag);
-      assert.equal(/self-compact switched on/.test(t.out[0]), flag);
+      assert.equal(/self-compact switched on/.test(t.out.at(-1)), flag);
     } finally {
       t.cleanup();
     }

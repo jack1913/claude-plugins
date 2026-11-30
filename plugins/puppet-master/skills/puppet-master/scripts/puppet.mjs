@@ -927,7 +927,7 @@ function readBrief(deps, briefFile) {
   return text;
 }
 
-export function spawnWorker(deps, name, cwd, briefFile, { job, scope, noGit = false, tier, model, effort, selfCompact = false } = {}) {
+export function spawnWorker(deps, name, cwd, briefFile, { job, scope, noGit = false, tier, model, effort, selfCompact = false, board } = {}) {
   if (!NAME_RE.test(name)) throw new PuppetError(`worker name "${name}" must match [A-Za-z0-9._-]+`, 2);
   const launch = launchFlags({ tier, model, effort });
   const fields = jobFields(deps, { scope, noGit });
@@ -938,6 +938,11 @@ export function spawnWorker(deps, name, cwd, briefFile, { job, scope, noGit = fa
         "a brief holds the template's lines itself; a common file may add to it but never stands in for them",
       2,
     );
+  }
+  // The page's standing rules (tasks.js standing[]) bind a worker's brief, not the analyst's.
+  if (/puppet-master worker brief/.test(brief.slice(-120))) {
+    const note = checkStanding(deps, brief, briefFile, board);
+    if (note) deps.out(note);
   }
   const agents = listAgents(deps);
   const clash = agents.find((a) => a.name === name);
@@ -1464,8 +1469,8 @@ const USAGE = [
   "  finish <session>",
   "  reopen <session>",
   "  pick <cwd> [--scope <dir[,dir]>] [--no-git] [--tier creative|mechanical]",
-  "  spawn <name> <cwd> <brief-file> [--tier creative|mechanical] [--effort <level>] [--model <alias>] [--job <label>] [--scope <dir[,dir]>] [--no-git] [--self-compact]",
-  "  cycle <worker> <focus> [--next <brief-file>]",
+  "  spawn <name> <cwd> <brief-file> [--tier creative|mechanical] [--effort <level>] [--model <alias>] [--job <label>] [--scope <dir[,dir]>] [--no-git] [--self-compact] [--board <dir>]   (the page's standing[] rules must be in the brief; --board: the page's folder, else the mod's board file)",
+  "  cycle<worker> <focus> [--next <brief-file>]",
   "  compact <session> <focus>   (through the session's own mod; needs --self-compact or the user's yes)",
   "  clear <worker>   (a worker whose job is finished, through its own mod)",
   "  switch <session> (--tier creative|mechanical | --model <m> --effort <e> | --reset)   (this session only, through its own mod)",
@@ -1510,6 +1515,7 @@ const FLAGS = {
   "--note": true,
   "--hypothesis": true,
   "--day": true,
+  "--board": true,
 };
 
 function parseArgs(args) {
@@ -1623,6 +1629,22 @@ function cmdList(deps, positional, flags) {
 // The ids of the tasks the page holds as `queued`, read from the tasks.js of the board folder a
 // mod board file (mod/board/<session>.json) names. Said plainly when no page can be read.
 function queuedOnPage(deps) {
+  const found = findBoard(deps);
+  if (found.why) return `unknown (${found.why})`;
+  let dash;
+  try {
+    dash = readDash(deps, found.dir);
+  } catch (e) {
+    return `unknown (${e.message})`;
+  }
+  const ids = (dash?.tasks ?? []).filter((t) => String(t.status).toLowerCase() === "queued").map((t) => t.id);
+  return ids.length ? ids.join(", ") : "none";
+}
+
+// The task page's folder: the one a flag names, else the one the mod's board files
+// (mod/board/<session>.json) name. { dir } or { why }, said plainly.
+function findBoard(deps, flag) {
+  if (flag) return { dir: flag };
   const dir = path.join(modDir(deps), "board");
   let names;
   try {
@@ -1639,19 +1661,48 @@ function queuedOnPage(deps) {
       /* an unreadable board file is no page */
     }
   }
-  if (boards.size === 0) return "unknown (no board file in the mod folder)";
-  if (boards.size > 1) return `unknown (${boards.size} boards in the mod folder)`;
-  const [board] = boards;
-  let dash;
+  if (boards.size === 0) return { why: "no board file in the mod folder" };
+  if (boards.size > 1) return { why: `${boards.size} boards in the mod folder` };
+  return { dir: [...boards][0] };
+}
+
+// window.DASH of <board>/tasks.js, read in a sandbox (the file is a script, not JSON).
+function readDash(deps, board) {
+  const file = path.join(board, "tasks.js");
   try {
     const sandbox = { window: {} };
-    vm.runInNewContext(deps.fs.readFileSync(path.join(board, "tasks.js"), "utf8"), sandbox, { timeout: 1000 });
-    dash = sandbox.window.DASH;
+    vm.runInNewContext(deps.fs.readFileSync(file, "utf8"), sandbox, { timeout: 1000 });
+    if (!sandbox.window.DASH || typeof sandbox.window.DASH !== "object") throw new Error("no window.DASH in it");
+    return sandbox.window.DASH;
   } catch (e) {
-    return `unknown (cannot read ${path.join(board, "tasks.js")}: ${e.message})`;
+    throw new PuppetError(`cannot read ${file}: ${e.message}`);
   }
-  const ids = (dash?.tasks ?? []).filter((t) => String(t.status).toLowerCase() === "queued").map((t) => t.id);
-  return ids.length ? ids.join(", ") : "none";
+}
+
+// The standing rules of the page (tasks.js `standing[]`), each one line the user gave. A worker's
+// brief must carry the "Standing rules from the user:" line of worker-brief.md, and every rule of
+// the page in it, word for word (whitespace and case aside). Returns a line to print when the page
+// cannot be checked (no board, no list), throws when the brief lacks a rule.
+const STANDING_LINE_RE = /standing rules from the user:/i;
+const squash = (s) => String(s).replace(/\s+/g, " ").trim().toLowerCase();
+export function checkStanding(deps, brief, briefFile, boardFlag) {
+  const found = findBoard(deps, boardFlag);
+  if (found.why) return `standing rules NOT checked: ${found.why}`;
+  const dash = readDash(deps, found.dir);
+  const rules = Array.isArray(dash.standing) ? dash.standing.map(String).filter((r) => r.trim() !== "") : [];
+  if (rules.length === 0) return `standing rules NOT checked: ${path.join(found.dir, "tasks.js")} has no standing[] list`;
+  const text = squash(brief);
+  const missing = rules.filter((r) => !text.includes(squash(r)));
+  if (!STANDING_LINE_RE.test(brief) || missing.length) {
+    throw new PuppetError(
+      `brief file ${briefFile} lacks the page's standing rules: ` +
+        `${STANDING_LINE_RE.test(brief) ? "" : 'no "Standing rules from the user:" line; '}` +
+        `${missing.length ? `missing ${missing.map((r) => `"${r}"`).join("; ")}` : ""}` +
+        ` (tasks.js standing[] in ${found.dir}; paste the list unchanged into {{standing_rules}})`,
+      2,
+    );
+  }
+  return null;
 }
 
 function cmdAdopt(deps, positional, flags) {
@@ -1835,6 +1886,7 @@ function cmdSpawn(deps, positional, flags) {
     model: flags.model,
     effort: flags.effort,
     selfCompact: Boolean(flags["self-compact"]),
+    board: flags.board,
   });
   const passed = [w.model && `model ${w.model}`, `effort ${w.effort}`].filter(Boolean).join(", ");
   deps.out(`spawned ${w.name} id=${w.id} in ${w.checkout} (${passed})${w.selfCompact ? "; self-compact switched on" : ""}`);
