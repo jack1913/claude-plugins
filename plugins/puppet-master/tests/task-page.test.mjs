@@ -870,3 +870,30 @@ test("tasks.js ships an empty standing[] with an example, and documents what spa
   assert.ok(text.includes("standing rules NOT checked"));
   assert.ok(text.includes("Pushes and merges only at the end of the day"), "one example rule in the comment");
 });
+
+test("a command line in an ask's fact has its own Copy button: every line of a cmd fact, each `! ` line of a text or quote fact (T76)", () => {
+  // the user, 11-27: "command lines in facts are not copyable one by one"
+  const facts = [
+    { label: "Run", text: "first do this\n! git status\n! git log --oneline", kind: "text" },
+    { label: "Shell", text: "ls -la\npwd", kind: "cmd" },
+    { label: "Draft", text: "! echo <b>hi</b>", kind: "quote" },
+    { label: "Plain", text: "no command here! at all", kind: "text" },
+  ];
+  const board = { ...BOARD, asks: BOARD.asks.map((a) => (a.id === "A9" ? { ...a, facts } : a)) };
+  const els = renderPage(board);
+  const q = els["pane-questions"].innerHTML;
+  const lines = [...q.matchAll(/<button class="btn cpy" data-cmdline="([^"]*)"/g)].map((m) => m[1]);
+  assert.deepEqual(lines.slice(0, 5), ["! git status", "! git log --oneline", "ls -la", "pwd", "! echo &lt;b&gt;hi&lt;/b&gt;"], "one button per command line, in order, the line as written");
+  assert.match(q, /<div class="l">Run<\/div><div class="v"><div>first do this<\/div><div class="cl"><code>! git status<\/code>/, "the words around a command stay plain");
+  assert.match(q, /<div class="l">Plain<\/div><div class="v">no command here! at all<\/div>/, "a fact with no command line is shown as before");
+  // one click copies exactly that line, then says so
+  const got = [];
+  els.sandbox.navigator.clipboard = { writeText: (t) => { got.push(t); return Promise.resolve(); } };
+  els.sandbox.clearTimeout = () => {};
+  els.sandbox.onClick({ target: { closest: (sel) => (sel === "a.ext" ? null : { dataset: { cmdline: "! git log --oneline" }, matches: () => false, id: "" }) } });
+  assert.deepEqual(got, ["! git log --oneline"]);
+  // light and dark: the style uses the page's colour variables only
+  const html = read("index.html");
+  const rule = html.match(/\.fact \.cl \{[^}]*\}/);
+  assert.ok(rule && !/#[0-9a-f]{3,6}\b/i.test(rule[0]), "the .cl rule takes its colours from the theme variables");
+});

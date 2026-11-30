@@ -149,6 +149,9 @@
   .fact .l { color:var(--text-2); font-size:13.5px; }
   .fact .v { text-wrap:pretty; overflow-wrap:anywhere; }
   .fact .q { background:var(--card); border-radius:10px; padding:10px 14px; text-wrap:pretty; overflow-wrap:anywhere; }
+  .fact .cl { display:flex; gap:8px; align-items:flex-start; margin:3px 0; }
+  .fact .cl code { flex:1; min-width:0; background:var(--well); color:var(--text); border-radius:7px; padding:3px 9px; overflow-wrap:anywhere; }
+  .fact .cl .cpy { flex:none; padding:2px 9px; }
   .fact.rec .l { color:var(--done); font-weight:600; } .fact.rec .v { font-weight:600; }
   .ask .af { display:flex; justify-content:space-between; gap:12px; margin-top:12px; font-size:13px; color:var(--text-3); }
   .ask .af a { font-weight:600; white-space:nowrap; }
@@ -863,9 +866,15 @@
   }
 
   // ---------- Questions ----------
+  // A command line has its own Copy button (T76): every line of a "cmd" fact, and each "! " line of a text or quote fact.
+  // The copy helper is copyText, the click is the [data-cmdline] branch below; the line is copied as written, "! " included.
   function factHtml(f) {
     const kind = f.kind || "text";
-    const v = kind === "quote" ? `<div class="q">${esc(f.text)}</div>`
+    const lines = String(f.text == null ? "" : f.text).split("\n");
+    const isCmd = l => kind === "cmd" ? l.trim() !== "" : (kind === "text" || kind === "quote") && /^! /.test(l);
+    const cmdRow = l => `<div class="cl"><code>${esc(l)}</code><button class="btn cpy" data-cmdline="${esc(l)}" title="Copy this line">Copy</button></div>`;
+    const v = lines.some(isCmd) ? `<div class="${kind === "quote" ? "q" : "v"}">` + lines.filter(l => l.trim() !== "").map(l => isCmd(l) ? cmdRow(l) : `<div>${esc(l)}</div>`).join("") + `</div>`
+      : kind === "quote" ? `<div class="q">${esc(f.text)}</div>`
       : kind === "link" ? `<div class="v" style="display:flex;gap:8px;align-items:flex-start"><a class="doc" data-url="${esc(fileUrl(f.path || f.text))}" data-label="${esc(f.text)}">${esc(f.text)}</a><a class="nw" href="${esc(fileUrl(f.path || f.text))}" target="_blank" title="Open in a new window">↗</a></div>`
       : `<div class="v">${esc(f.text)}</div>`;
     return `<div class="fact"><div class="l">${esc(f.label)}</div>${v}</div>`;
@@ -1241,7 +1250,7 @@
   document.body.addEventListener("click", e => {
     if (e.target.closest("a.ext")) return; // a Jira or GitHub link: the browser opens it, the row stays as it is
     if (menuTask && !e.target.closest("#menu,[data-menu]")) closeMenu();       // a click outside the row menu closes it
-    const el = e.target.closest("[data-opt],[data-copyans],[data-sendans],[data-skip],[data-edit],[data-menu],[data-act],#grillchip,[data-tab],[data-go],[data-jump],[data-ask],[data-exp],[data-full],[data-line],[data-seen],[data-unseen],[data-copy],[data-all],[data-fold],[data-rall],a.doc,#panelchip,#sideopen,#sideclose,#themecycle,#themeseg button,#pclose,#askchip,#readchip");
+    const el = e.target.closest("[data-opt],[data-copyans],[data-sendans],[data-skip],[data-edit],[data-menu],[data-act],#grillchip,[data-tab],[data-go],[data-jump],[data-ask],[data-exp],[data-full],[data-line],[data-seen],[data-unseen],[data-cmdline],[data-copy],[data-all],[data-fold],[data-rall],a.doc,#panelchip,#sideopen,#sideclose,#themecycle,#themeseg button,#pclose,#askchip,#readchip");
     if (!el) return;
     const d = el.dataset;
     if (d.opt) {                                   // an option: pick it, or click it again to clear it
@@ -1277,6 +1286,7 @@
     if (d.line) { toggle(lines, "lines", d.line); return render(); }
     if (d.seen) { seen[d.seen] = stamp(); store.set(SEEN_KEY, seen); return render(); }
     if (d.unseen) { delete seen[d.unseen]; store.set(SEEN_KEY, seen); return render(); }
+    if (d.cmdline) return copyText(d.cmdline).then(() => toast("Copied: " + d.cmdline), () => toast("Copy failed: select the line and copy it: " + d.cmdline));
     if (d.copy) {
       const text = document.getElementById(d.copy).textContent, out = document.getElementById("copied");
       return navigator.clipboard.writeText(text).then(() => { out.textContent = "copied"; }, err => { out.textContent = "copy failed (" + err.name + "): select the line and copy it"; });

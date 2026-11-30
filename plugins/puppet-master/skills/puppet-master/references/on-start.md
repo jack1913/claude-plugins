@@ -152,6 +152,8 @@ do "A stand-in master" below.
    - Asks: every ask carries, in its facts, everything the user needs to decide: what was checked and
      how, each item on its own line, what each option does and what is left out. Small information
      goes in the ask's facts, not in a separate page. Your chat text is not where the user reads it.
+     A command goes on its own line: in a `kind: "cmd"` fact, or as a `! ...` line in a text fact. The page
+     gives each such line its own Copy button.
    - Side questions: every user message gets a text reply. A side question is answered in the opening
      lines, before any relay or status, and never together with a question on another topic. Log it
      in Side questions in the same turn. Its id is S1, S2, ... per page, never reused within the page.

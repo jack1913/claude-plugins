@@ -32,7 +32,7 @@
 //     thread    optional: a grill-me run, e.g. "G1": asks with the same thread open one at a time in the right panel (Grill me),
 //               the lowest open id first, the answered ones as its history; write the next question as the next ask
 //     of        optional, with thread: how many questions the run is expected to have, as text ("~5"), for "question 2 of ~5"
-//     facts     array of { label, text, kind, path }: the data to decide on; kind: text | quote | link
+//     facts     array of { label, text, kind, path }: the data to decide on; kind: text | quote | link | cmd (cmd: each line is a command with its own Copy button; in text and quote, each line that starts with "! " is one too)
 //               (a link opens path, an absolute path or URL, in the side panel)
 //     recommend the recommended answer
 //     noHurry   true when the user said it can wait; it still counts as open
