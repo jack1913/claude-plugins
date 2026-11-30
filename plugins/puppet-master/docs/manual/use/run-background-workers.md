@@ -24,8 +24,8 @@ only does the housekeeping; every decision stays yours.
   newer. See
   [Let sessions compact themselves](#let-sessions-compact-themselves).
 - Optional: choose where the analyst keeps its logs. When you enable puppet-master, Claude Code asks for the **puppet-master
-  logs folder**; leave it empty to use the plugin's own data folder. A copy of the skill installed by hand reads
-  `PUPPET_LOGS_DIR` instead.
+  root folder**; the logs go to its `puppet-master/logs` folder. Leave it empty to use the plugin's own data folder. A
+  copy of the skill installed by hand reads `PUPPET_ROOT` instead.
 
 ## Start the master
 

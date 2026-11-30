@@ -21,11 +21,20 @@ const DAY = "2026-10-27";
 const readJsonl = (p) =>
   fs.readFileSync(p, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
 
-test("resolveLogsDir: PUPPET_LOGS_DIR beats the flag, the flag beats plugin data, plugin data beats config", () => {
-  const base = { flag: "/f", env: { PUPPET_LOGS_DIR: "/e" }, pluginData: "/p", configDir: "/c" };
+test("resolveLogsDir: PUPPET_LOGS_DIR and --logs override; else <PUPPET_ROOT>/puppet-master/logs; the root option; plugin data; config (T102 C3)", () => {
+  const base = { flag: "/f", root: "/optroot", env: { PUPPET_LOGS_DIR: "/e", PUPPET_ROOT: "/envroot" }, pluginData: "/p", configDir: "/c" };
   assert.deepEqual(resolveLogsDir(base), { dir: "/e", source: "env" });
-  assert.deepEqual(resolveLogsDir({ ...base, env: {} }), { dir: "/f", source: "flag" });
+  assert.deepEqual(resolveLogsDir({ ...base, env: { PUPPET_ROOT: "/envroot" } }), { dir: "/f", source: "flag" });
+  // no override: the root's own puppet-master/logs, the environment's root before the plugin option's
+  assert.deepEqual(resolveLogsDir({ ...base, env: { PUPPET_ROOT: "/envroot" }, flag: undefined }), {
+    dir: path.join("/envroot", "puppet-master", "logs"),
+    source: "root-env",
+  });
   assert.deepEqual(resolveLogsDir({ ...base, env: {}, flag: undefined }), {
+    dir: path.join("/optroot", "puppet-master", "logs"),
+    source: "root",
+  });
+  assert.deepEqual(resolveLogsDir({ ...base, env: {}, flag: undefined, root: undefined }), {
     dir: path.join("/p", "logs"),
     source: "plugin-data",
   });
@@ -35,12 +44,12 @@ test("resolveLogsDir: PUPPET_LOGS_DIR beats the flag, the flag beats plugin data
   });
 });
 
-test("resolveLogsDir skips an empty or unsubstituted ${user_config...} flag", () => {
-  for (const flag of ["", "  ", "${user_config.puppet_logs_dir}"]) {
-    assert.equal(resolveLogsDir({ flag, env: {}, pluginData: "/p", configDir: "/c" }).source, "plugin-data");
+test("resolveLogsDir skips an empty or unsubstituted ${user_config...} root", () => {
+  for (const root of ["", "  ", "${user_config.puppet_root}"]) {
+    assert.equal(resolveLogsDir({ root, env: { PUPPET_ROOT: "" }, pluginData: "/p", configDir: "/c" }).source, "plugin-data");
   }
   const r = resolveLogsDir({
-    flag: "${user_config.puppet_logs_dir}",
+    root: "${user_config.puppet_root}",
     env: { PUPPET_LOGS_DIR: "" },
     pluginData: "${CLAUDE_PLUGIN_DATA}",
     configDir: "/c",

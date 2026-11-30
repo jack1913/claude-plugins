@@ -17,10 +17,10 @@
     "context-management"
   ],
   "userConfig": {
-    "puppet_logs_dir": {
+    "puppet_root": {
       "type": "directory",
-      "title": "puppet-master logs folder",
-      "description": "Where the puppet-master analyst keeps its daily findings, reports and your decisions. Leave empty to use the plugin's data folder.",
+      "title": "puppet-master root folder",
+      "description": "The root folder for puppet-master's files: the analyst keeps its daily findings, reports and your decisions in <root>/puppet-master/logs. The PUPPET_ROOT variable takes its place when set. Leave empty to use the plugin's data folder.",
       "required": false
     },
     "self_compact": {

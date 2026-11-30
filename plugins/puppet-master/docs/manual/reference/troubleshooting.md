@@ -28,7 +28,7 @@ Find what you see, then do what's next to it.
 | `mod stale` on a session's line | The mod stopped in that session. Run `/reload-plugins` there |
 | `was NOT compacted`, `was NOT cleared` or `was NOT switched` | The message says why, such as `busy` or `stale`, and ends with the line to paste. Try again when the session is idle |
 | `is waiting on a dialog` | That session is waiting for you to answer a question in its own window. Answer it first |
-| A logs folder named `${user_config…}` | The helper never creates one. If you see it, delete it and set `PUPPET_LOGS_DIR` to the folder you want |
+| A logs folder named `${user_config…}` | The helper never creates one. If you see it, delete it and set `PUPPET_ROOT` to the root folder you want |
 | A background worker can't edit files | Add `"worktree": { "bgIsolation": "none" }` to your own `~/.claude/settings.json`. See [Run background workers](../use/run-background-workers.md) |
 
 Still stuck? Open an issue at [jack1913/claude-plugins](https://github.com/jack1913/claude-plugins/issues) and say what you typed and what you saw.

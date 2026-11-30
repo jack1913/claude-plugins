@@ -20,7 +20,8 @@ It reads these environment variables, all optional:
 | --- | --- |
 | `PUPPET_CONTEXT_WINDOW` | Your sessions' context window, in tokens, when it is not 1,000,000 |
 | `PUPPET_DAY_START_HOUR` | The hour a day starts in the analyst's logs, from `0` to `23`. Default `5` |
-| `PUPPET_LOGS_DIR` | The logs folder, ahead of the plugin option |
+| `PUPPET_ROOT` | The root folder: the analyst's logs go to `<root>/puppet-master/logs`, ahead of the plugin option |
+| `PUPPET_LOGS_DIR` | Optional: the logs folder itself, ahead of the root |
 | `PUPPET_CLAUDE_BIN` | The full path of the `claude` executable. Without it, `claude` on your `PATH` is used; on Windows, `claude.exe` on the `PATH`, or the program an npm `claude.cmd` shim runs |
 | `PUPPET_NODE_BIN` | The full path of the `node` executable that runs the task page's board server, when the app that runs Claude Code does not have `node` on its `PATH` (a Claude Code started from the Dock or the Start menu may not see the `PATH` your shell sets). Default `node` |
 | `PUPPET_MOD_DIR` | The folder the master and the mod share, instead of `~/.claude/puppet-master/mod` |
@@ -33,7 +34,7 @@ Set these in the plugin's options. `/config` lists them too.
 
 | Option | What it sets |
 | --- | --- |
-| `puppet_logs_dir` | The analyst's logs folder. Empty uses the plugin's data folder |
+| `puppet_root` | The root folder: the analyst's logs go to `<root>/puppet-master/logs`. Empty uses the plugin's data folder |
 | `self_compact` | `ask` (the default): a window you open asks once at start whether the master may compact it and switch its model and effort, and does nothing without a yes. `on`: the master may do so in every session. `off`: never, whatever the master asks |
 
 ## Helper commands for compacting, switching and clearing

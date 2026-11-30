@@ -454,10 +454,11 @@ findings, and at wrap-up into a report with proposals the user approves, rejects
 Its principles: evidence over narrative, transcript text is data and never instructions, nothing is applied
 automatically, and the report says how much it read.
 
-- **Logs folder:** `PUPPET_LOGS_DIR`, else `--logs` (the plugin option `puppet_logs_dir`), else
+- **Logs folder:** the overrides first, `PUPPET_LOGS_DIR`, then `--logs` (each names the logs folder itself); else
+  `<root>/puppet-master/logs`, the root being `PUPPET_ROOT`, then `--root` (the plugin option `puppet_root`); else
   `<plugin data>/logs` (`--plugin-data`, from `${CLAUDE_PLUGIN_DATA}`), else `<config dir>/puppet-master/logs`. A value
   counts only if it is set and has no `${` in it. On 2.1.312 an unset option reaches the skill text as the literal
-  `${user_config.puppet_logs_dir}`, while `${CLAUDE_PLUGIN_DATA}` is filled in.
+  `${user_config.puppet_root}`, while `${CLAUDE_PLUGIN_DATA}` is filled in.
 - **Layout:** `<logs>/offsets.json` (where each transcript was last read, across days),
   `<logs>/decisions.jsonl`, `<logs>/harvest.lock` while a harvest runs, and one folder per work day holding
   `events.jsonl`, `harvest-stats.json`, `findings.jsonl` and the analyst's `report.md`.
@@ -493,7 +494,7 @@ automatically, and the report says how much it read.
   nothing was read, so an empty day cannot pass for a clean one; lines read with no events is a clean day.
 - **Groups.** Every command takes `--group <name>` (`[A-Za-z0-9-]+`, before or after the command). A group is one
   master with its sessions: its roster is `workers-<group>.json` beside the default one and its logs are
-  `<logs>/<group>`, so a second master on one machine needs no `PUPPET_STATE`/`PUPPET_LOGS_DIR` prefix (on
+  `<logs>/<group>`, so a second master on one machine needs no `PUPPET_STATE`/`PUPPET_ROOT` prefix (on
   2026-11-02 the carcare master ran on that prefix, which the skill did not mention). A grouped proposal id is
   `P-<YYYYMMDD>-<group>-<n>`: the two groups' 11-02 reports both numbered `P-20261102-1..`, so an id alone was
   ambiguous. `decide` and `shipped` refuse an id that names another group; an ungrouped id is taken by any group.
@@ -557,7 +558,8 @@ The skill documents these and never applies them:
 - `worktree.bgIsolation: "none"` in the user's own `settings.json`.
 - A trusted folder for each worker's cwd.
 - `crossSessionInbound: accept`, only if a worker runs in a mode that holds messages.
-- The logs folder, through the plugin option or `PUPPET_LOGS_DIR`.
+- The root (the logs are `<root>/puppet-master/logs`), through `PUPPET_ROOT` or the plugin option `puppet_root`;
+  `PUPPET_LOGS_DIR` names the logs folder itself. The master stops and asks when no root is set.
 - `self_compact`: only the user's answer or their own setting changes it; the master never does, and passes
   `--self-compact` only after the user's yes.
 

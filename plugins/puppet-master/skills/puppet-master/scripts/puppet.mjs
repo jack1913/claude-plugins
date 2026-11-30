@@ -527,7 +527,7 @@ export function isEditing(rec, agents) {
 // --- write scopes: two jobs may share a checkout when they cannot collide -----------------
 
 // A job's write scope: folders in posix form, relative to its checkout ("." is the whole
-// checkout) or absolute and outside it (a temp plans folder). One that climbs out with ".."
+// checkout) or absolute and outside it (a work-sets folder under the root). One that climbs out with ".."
 // is refused; the callers that know the checkout write an absolute one inside it relative.
 export function parseScope(deps, value) {
   if (value === undefined) return undefined;
@@ -1470,12 +1470,12 @@ const USAGE = [
   "  clear <worker>   (a worker whose job is finished, through its own mod)",
   "  switch <session> (--tier creative|mechanical | --model <m> --effort <e> | --reset)   (this session only, through its own mod)",
   "  close <worker>",
-  "  harvest [--master <session>] [--logs <dir>] [--plugin-data <dir>]",
-  "  logs [--logs <dir>] [--plugin-data <dir>]",
-  "  finding --tag <tag> --target <target> --evidence <id[,id]> --note <text> [--logs ...]",
-  "  summary [--day YYYY-MM-DD] [--json] [--logs ...]",
-  "  decide <proposal> approve|reject|defer --tag <tag> --target <target> --hypothesis <text> [--logs ...]",
-  "  shipped <proposal> <sha> [--logs ...]",
+  "  harvest [--master <session>] [--root <dir>] [--logs <dir>] [--plugin-data <dir>]   (logs: <root>/puppet-master/logs; --logs names the folder itself)",
+  "  logs [--root <dir>] [--logs <dir>] [--plugin-data <dir>]",
+  "  finding --tag <tag> --target <target> --evidence <id[,id]> --note <text> [--root ...]",
+  "  summary [--day YYYY-MM-DD] [--json] [--root ...]",
+  "  decide <proposal> approve|reject|defer --tag <tag> --target <target> --hypothesis <text> [--root ...]",
+  "  shipped <proposal> <sha> [--root ...]",
   "  --help | -h | help   (this text)",
   "Run each call as a command of its own: never chain two calls with ; or &&.",
 ].join("\n");
@@ -1501,6 +1501,7 @@ const FLAGS = {
   "--role": true,
   "--job": true,
   "--logs": true,
+  "--root": true,
   "--plugin-data": true,
   "--master": true,
   "--tag": true,
@@ -1698,6 +1699,7 @@ function cmdReopen(deps, positional) {
 export function logsDirFor(deps, flags) {
   const dir = resolveLogsDir({
     flag: flags.logs,
+    root: flags.root,
     env: deps.env,
     pluginData: flags["plugin-data"],
     configDir: configDir(deps.env),

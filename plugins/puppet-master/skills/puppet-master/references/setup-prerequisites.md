@@ -6,8 +6,9 @@ Read this when a setting, the mod's needs, a `PUPPET_*` variable or a Windows `c
   edit files without a worktree.
 - A worker's cwd must be a folder the user has trusted (they ran `claude` there once).
 - `crossSessionInbound: accept` only if a session runs in a mode that holds messages.
-- The logs folder is the plugin option `puppet_logs_dir`, asked when the plugin is enabled. Left
-  empty, the logs go to the plugin's data folder. `PUPPET_LOGS_DIR` overrides both, for a copy
+- The root is `PUPPET_ROOT`, or the plugin option `puppet_root` asked when the plugin is enabled; the
+  logs are `<root>/puppet-master/logs`. With neither, the logs go to the plugin's data folder.
+  `PUPPET_LOGS_DIR`, or `--logs <dir>` on a command, names the logs folder itself and overrides both, for a copy
   installed by hand.
 - To run more than one master on one machine, each runs with its own `--group` (On start, step
   4): one roster holds one master and one analyst. The checkout lock sees only its own group's

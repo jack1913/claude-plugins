@@ -44,7 +44,7 @@ refusal, and never edit `workers.json` by hand.
 ## Rule 5 in detail: write scopes
 
 A `--scope` folder may also be an absolute folder outside the checkout
-(a temp plans folder): a job whose folders are all outside writes nothing in the checkout and
+(a `puppet-master/work-sets` folder under the root): a job whose folders are all outside writes nothing in the checkout and
 does not count against the lock; its brief allows read-only git at most. Write the scope into
 the brief's `{{write_scope}}` line.
 When `assign`, `pick` or `spawn` refuses because another job is editing the checkout, there are

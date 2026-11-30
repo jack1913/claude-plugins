@@ -14,9 +14,14 @@ function usable(v) {
   return typeof v === "string" && v.trim() !== "" && !v.includes("${");
 }
 
-export function resolveLogsDir({ flag, env = {}, pluginData, configDir: cfg }) {
+// The logs live in <root>/puppet-master/logs, the root being PUPPET_ROOT or the plugin option
+// `puppet_root` (`root` here). PUPPET_LOGS_DIR and --logs (`flag`) are optional overrides that name
+// the logs folder itself; with no root at all the plugin's data folder, then the config folder.
+export function resolveLogsDir({ flag, root, env = {}, pluginData, configDir: cfg }) {
   if (usable(env.PUPPET_LOGS_DIR)) return { dir: env.PUPPET_LOGS_DIR, source: "env" };
   if (usable(flag)) return { dir: flag, source: "flag" };
+  if (usable(env.PUPPET_ROOT)) return { dir: path.join(env.PUPPET_ROOT, "puppet-master", "logs"), source: "root-env" };
+  if (usable(root)) return { dir: path.join(root, "puppet-master", "logs"), source: "root" };
   if (usable(pluginData)) return { dir: path.join(pluginData, "logs"), source: "plugin-data" };
   return { dir: path.join(cfg, "puppet-master", "logs"), source: "config" };
 }

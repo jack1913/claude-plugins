@@ -9,7 +9,7 @@ No `CLAUDE.md` at this folder's root: `claude plugin validate --strict` rejects 
 | What | Where |
 | --- | --- |
 | Plugin manifest, the only version home | `.claude-plugin/plugin.json` |
-| The logs-folder option | `.claude-plugin/plugin.json` (`userConfig.puppet_logs_dir`) |
+| The root option (the logs are `<root>/puppet-master/logs`) | `.claude-plugin/plugin.json` (`userConfig.puppet_root`) |
 | The self-compact switch (`ask`, `on`, `off`) | `.claude-plugin/plugin.json` (`userConfig.self_compact`) |
 | The mod that compacts or clears a session (its calls, files and refusals) | `hooks/puppet-mod.js`, listed by `hooks/hooks.json`; how it works: `docs/internals/puppet-master.md` ("The mod") |
 | `puppet-master` (typed only): the always-needed core, with the "Files to read, and when" table | `skills/puppet-master/SKILL.md` |

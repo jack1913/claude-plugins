@@ -65,8 +65,8 @@ test("the body covers every helper command, the logs flags and the thresholds", 
   const words = [
     "measure", "list", "spawn", "cycle", "close", "adopt", "assign", "finish", "pick", "harvest",
     "finding", "summary", "decide", "shipped", "logs", "reopen", "--extend", "--window", "--next", "--job", "--role analyst",
-    "--logs", "--plugin-data", "${user_config.puppet_logs_dir}", "${CLAUDE_PLUGIN_DATA}",
-    "PUPPET_CONTEXT_WINDOW", "PUPPET_CLAUDE_BIN", "PUPPET_LOGS_DIR", "30%", "50%",
+    "--logs", "--root", "--plugin-data", "${user_config.puppet_root}", "${CLAUDE_PLUGIN_DATA}",
+    "PUPPET_CONTEXT_WINDOW", "PUPPET_CLAUDE_BIN", "PUPPET_LOGS_DIR", "PUPPET_ROOT", "30%", "50%",
   ];
   for (const word of words) assert.ok(skill.includes(word), `SKILL.md does not mention ${word}`);
 });
@@ -75,7 +75,7 @@ test("the logs arguments are single-quoted, so an unset option survives Bash and
   // Unset, the option reaches the text literally; in double quotes Bash aborts on it
   // ("bad substitution"), single quotes keep it literal in both shells.
   const skill = readSkill();
-  assert.ok(skill.includes(`--logs '\${user_config.puppet_logs_dir}' --plugin-data '\${CLAUDE_PLUGIN_DATA}'`));
+  assert.ok(skill.includes(`--root '\${user_config.puppet_root}' --plugin-data '\${CLAUDE_PLUGIN_DATA}'`));
   assert.doesNotMatch(skill, /"\$\{user_config/);
 });
 
@@ -299,10 +299,11 @@ test("no file carries machine-specific values", () => {
   }
 });
 
-test("plugin.json declares puppet_logs_dir as an optional directory", () => {
+test("plugin.json declares puppet_root as an optional directory, and no puppet_logs_dir (T102 C3)", () => {
   const pj = JSON.parse(fs.readFileSync(path.join(PLUGIN_DIR, ".claude-plugin", "plugin.json"), "utf8"));
-  const opt = pj.userConfig?.puppet_logs_dir;
-  assert.ok(opt, "plugin.json has no userConfig.puppet_logs_dir");
+  assert.equal(pj.userConfig?.puppet_logs_dir, undefined, "the old option is renamed");
+  const opt = pj.userConfig?.puppet_root;
+  assert.ok(opt, "plugin.json has no userConfig.puppet_root");
   assert.equal(opt.type, "directory");
   assert.equal(opt.required, false);
   assert.ok(opt.title && opt.description);
@@ -818,7 +819,7 @@ test("each reference opens with its moment, and headings are unique across the s
 
 test("SKILL.md tells the master to re-read it after its own compaction, right after the LOGS line, near the top", () => {
   const lines = body(read("SKILL.md"));
-  const logs = lines.findIndex((l) => l.includes("--logs '${user_config.puppet_logs_dir}'"));
+  const logs = lines.findIndex((l) => l.includes("--root '${user_config.puppet_root}'"));
   const reread = lines.findIndex((l) => /After any compaction of your own, Read `<skill dir>\/SKILL\.md` again/.test(l));
   assert.ok(logs >= 0 && reread > logs, "the re-read line must come after the LOGS line");
   assert.ok(reread < 25, `the re-read line is at body line ${reread + 1}; it must be in the first 25`);
@@ -1230,4 +1231,10 @@ test("T102 C1: the helper text says status wins, the 90 s idle wait, taken-not-a
 
 test("T102 C2: on-start says reports carry no pending flag; the page reads the file on disk", () => {
   assert.match(read("references/on-start.md"), /`reports: \[\{label, path\}\]`[\s\S]*no pending flag: the page shows a path whose file is not on disk as "not written yet"/);
+});
+
+test("T102 C3: on-start stops and asks when PUPPET_ROOT is unset; the skill text names no old scratch-folder path", () => {
+  assert.match(read("references/on-start.md"), /check `PUPPET_ROOT`: when it is unset \(and the plugin option `puppet_root` is empty\), stop and ask the\s+user for the root folder/i);
+  assert.match(read("references/jobs.md"), /`puppet-master\/work-sets` folder under the root/);
+  assert.doesNotMatch(readSkill(), /temp[ -]plans/i);
 });

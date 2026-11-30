@@ -13,6 +13,9 @@ do "A stand-in master" below.
 
 1. If this skill's base directory is a copy under `.claude/skills/` rather than the plugin cache,
    tell the user once that it is a hand-installed copy and may lag the plugin.
+   Then check `PUPPET_ROOT`: when it is unset (and the plugin option `puppet_root` is empty), stop and ask the
+   user for the root folder before anything else; the logs go to `<root>/puppet-master/logs`, and the plugin-data
+   fallback is not a place to carry on silently (A193).
 2. Run `ListAgents`. Show the user the open sessions by name, each with its folder, and ask once
    which of them you may use. "All" and "all but X" are answers. Only the sessions the user names
    go into your care; leave every other session alone, its transcript included.

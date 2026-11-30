@@ -266,7 +266,7 @@ test("scopes: relative folders, normalized, never outside the checkout", () => {
   assert.deepEqual(parseScope(d, "Brand\\Logo/, docs"), ["brand/logo", "docs"]);
   // 2026-11-12 (P-20261110-8): an absolute folder is kept, as an absolute posix path
   assert.deepEqual(parseScope(d, "C:\\Work"), ["c:/work"]);
-  assert.deepEqual(parseScope(d, "D:/Development/Work/temp plans/, docs"), ["d:/development/work/temp plans", "docs"]);
+  assert.deepEqual(parseScope(d, "D:/Root/puppet-master/work-sets/, docs"), ["d:/root/puppet-master/work-sets", "docs"]);
   assert.deepEqual(parseScope({ platform: "linux" }, "/tmp/Plans"), ["/tmp/Plans"]);
   assert.throws(() => parseScope(d, "C:\\Work\\..\\x"), /leaves the checkout/);
   assert.throws(() => parseScope(d, "../x"), /leaves the checkout/);
@@ -274,8 +274,8 @@ test("scopes: relative folders, normalized, never outside the checkout", () => {
 });
 
 test("collision: a job whose scope folders are all absolute writes nothing in the checkout (P-20261110-8)", () => {
-  assert.equal(collision({ scope: ["d:/temp plans"], git: true }, { git: true }), null);
-  assert.equal(collision({ git: true }, { scope: ["d:/temp plans"], git: true }), null);
+  assert.equal(collision({ scope: ["d:/root/puppet-master/work-sets"], git: true }, { git: true }), null);
+  assert.equal(collision({ git: true }, { scope: ["d:/root/puppet-master/work-sets"], git: true }), null);
   // a mixed scope: only its relative folders take part
   assert.match(collision({ scope: ["docs", "d:/x"], git: false }, { git: true }), /unless both jobs pass --scope/);
   assert.match(collision({ scope: ["docs", "d:/x"], git: false }, { scope: ["docs"], git: true }), /overlap at docs/);
@@ -328,12 +328,12 @@ test("a job writing only outside the checkout does not count against the lock: a
     adoptSession(t.deps, "u2");
     assignJob(t.deps, "u1", "edit the whole checkout");
     assert.throws(() => assignJob(t.deps, "u2", "plans"), /u1 is already editing/);
-    assert.equal(pickSession(t.deps, REPO, { scope: "D:/Development/Work/temp plans" }).name, "u2");
+    assert.equal(pickSession(t.deps, REPO, { scope: "D:/Root/puppet-master/work-sets" }).name, "u2");
     const brief = path.join(t.dir, "b.md");
     fs.writeFileSync(brief, "do it\n<!-- end of the puppet-master worker brief: keep this line -->\n");
-    const w = spawnWorker(t.deps, "w9", REPO, brief, { scope: "D:/temp plans", effort: "high" });
-    assert.deepEqual(t.readRegistry().workers[w.name].scope, ["d:/temp plans"]);
-    assert.deepEqual(assignJob(t.deps, "u2", "plans", { scope: "D:/Development/Work/temp plans" }).scope, ["d:/development/work/temp plans"]);
+    const w = spawnWorker(t.deps, "w9", REPO, brief, { scope: "D:/Root/puppet-master/work-sets", effort: "high" });
+    assert.deepEqual(t.readRegistry().workers[w.name].scope, ["d:/root/puppet-master/work-sets"]);
+    assert.deepEqual(assignJob(t.deps, "u2", "plans", { scope: "D:/Root/puppet-master/work-sets" }).scope, ["d:/root/puppet-master/work-sets"]);
   } finally {
     t.cleanup();
   }

@@ -13,7 +13,7 @@ decision.
 `puppet <command>` below is short for `node "<skill dir>/scripts/puppet.mjs" <command>`, or for
 `node "<skill dir>/scripts/puppet.mjs" --group <group> <command>` once you run with a group (`references/on-start.md`,
 step 4). `LOGS` is
-short for `--logs '${user_config.puppet_logs_dir}' --plugin-data '${CLAUDE_PLUGIN_DATA}'`; pass it to
+short for `--root '${user_config.puppet_root}' --plugin-data '${CLAUDE_PLUGIN_DATA}'`; pass it to
 `harvest`, `logs`, `finding`, `summary`, `decide` and `shipped`, in single quotes exactly as written: an unset
 option arrives as its literal placeholder, which Bash refuses inside double quotes.
 
