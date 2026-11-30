@@ -214,7 +214,7 @@ reads as an active background worker. The file is written atomically (a temp fil
   analyst, and only one the master. The master adopts itself with `--role master --window <tokens>`. The analyst and
   the master take no jobs and hold no checkout lock.
 - **A renamed session keeps its record.** A rename in the window changes the name `claude agents --json` lists and
-  keeps the session id (2026-11-04: `carcare-platform-66` became `-b3`, and the roster held both, `done` and
+  keeps the session id (2026-11-04: `<project>-66` became `-b3`, and the roster held both, `done` and
   `unknown`). Every command that lists the sessions first carries a record whose `sessionId` matches a live session under
   another name to the live name, and saves it; of two records for one session the better one wins (an active job over a
   finished one over `unknown` over `clean`, the older name's at a tie). `adopt` of a carried session keeps its job and
@@ -308,7 +308,7 @@ all mean no question, recorded in the heartbeat as `ask`: `skipped-background` o
 background worker as described above.
 
 **Verified on a foreground window** (reported by the master, 2026-11-04, not re-run for this page): `finish` then
-`clear` on the live window `carcare-platform-b3` printed `cleared carcare-platform-b3: new session f824c3fb-…, clean`.
+`clear` on the live window `<project>-b3` printed `cleared <project>-b3: new session f824c3fb-…, clean`.
 The master also ran `compact` with a focus four times on one worker between its parts: 262k to 28k, 154k to 23k, 143k
 to 25k and 182k to 18k tokens (see the pause pattern in `references/context.md`, rule 7). **Not yet tested in a foreground
 window**: the start question and its four answers, the master's own compaction after its turn, that the mod's timer
@@ -506,7 +506,7 @@ automatically, and the report says how much it read.
 - **Groups.** Every command takes `--group <name>` (`[A-Za-z0-9-]+`, before or after the command). A group is one
   master with its sessions: its roster is `workers-<group>.json` beside the default one and its logs are
   `<logs>/<group>`, so a second master on one machine needs no `PUPPET_STATE`/`PUPPET_ROOT` prefix (on
-  2026-11-02 the carcare master ran on that prefix, which the skill did not mention). A grouped proposal id is
+  2026-11-02 a project's master ran on that prefix, which the skill did not mention). A grouped proposal id is
   `P-<YYYYMMDD>-<group>-<n>`: the two groups' 11-02 reports both numbered `P-20261102-1..`, so an id alone was
   ambiguous. `decide` and `shipped` refuse an id that names another group; an ungrouped id is taken by any group.
   The checkout lock sees one group's roster only.

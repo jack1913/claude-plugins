@@ -1,6 +1,6 @@
 # Compacting or clearing the user's own sessions: options
 
-An analysis written on 2026-11-04 for proposal P-20261103-carcare-platform-5, against Claude Code 2.1.318 on Windows 10.
+An analysis written on 2026-11-04 for proposal P-20261103-<project>-5, against Claude Code 2.1.318 on Windows 10.
 It sets out the options, the evidence for each and a ranked recommendation. **Option A is built** (see [What was
 built](#what-was-built)); the rest of the page is the analysis it was chosen from, and the sections up to there are
 written as of 2026-11-04 before it was built.
@@ -178,7 +178,7 @@ Run on 2026-11-04 with the master's go, on a throwaway session of this worker's 
 
 1. A probe mod with a 5-second `$.clock.every` timer that reads `probe-io/request.json`, calls `$.session.compact` or
    `$.command.run({ command: 'clear' })`, and writes `result-<action>.json`. `claude plugin validate` passed. The mod
-   and its output are in `D:/Development/Puppet-master-logs/carcare-platform/tmp/research-cc/`.
+   and its output are in `<PUPPET_ROOT>/puppet-master/logs/<project>/tmp/research-cc/`.
 2. `claude --bg --name research-cc-probe --model haiku --effort low --tools "" --plugin-dir <probe-mod> "Reply with
    READY and remember the codeword BANANA-42."`, started from the claude-plugins checkout. The mod loaded and Claude
    Code wrote its 2.1.318 types into the mod folder.
@@ -230,7 +230,7 @@ Run on 2026-11-04 with the master's go, on a throwaway `--bg` Haiku session with
    for workers, do not clear master - also we can make this mode ask at start of session if to tuern it on default
    suggestion make it true but if not said explicit it wont run".
 3. **Part of the foreground test is still owed.** Done, reported by the master on 2026-11-04 (not re-run for this
-   page): `finish` then `clear` on the live window `carcare-platform-b3`, printing `cleared carcare-platform-b3: new
+   page): `finish` then `clear` on the live window `<project>-b3`, printing `cleared <project>-b3: new
    session f824c3fb-…, clean`. Still owed, in a throwaway window with the plugin loaded from this checkout (`claude
    --plugin-dir <this checkout>/plugins/puppet-master`): the start question and each answer, a compact by the master
    of a window, the master's own compaction, and that the mod keeps beating after a `/clear`. Until then the paste

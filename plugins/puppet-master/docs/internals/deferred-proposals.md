@@ -42,7 +42,7 @@ Findings cited:
 - **F-6** (other, `SKILL.md`): the datefix brief assumed Docker and a clean checkout, and each assumption cost the user
   a question. Evidence 97170858:93, :169, 59f1c32e:2001 ("i have no docker here, do you need it?").
 - **F-7** (brief-missing-rule, `worker-brief.md`): the docker job started before the user's rule "VMs and images inside
-  D:\VMs subfolders". Evidence 59f1c32e:2529, :2555 (14:15, master pause).
+  <vm folder> subfolders". Evidence 59f1c32e:2529, :2555 (14:15, master pause).
 - **F-13** (brief-missing-rule, `worker-brief.md`): PowerShell was denied in a second session, the same gap as F-5.
   Evidence 7f20c987:126 (10:45, config-session-1 permission-denied), feacae74:114.
 
@@ -67,7 +67,7 @@ Findings cited:
   so. Evidence 59f1c32e:2973 (14:27, "add this tsql task into status tasks list - always do this with such
   questions").
 - **F-15** (other, `SKILL.md`): question id A27 was used for two different questions. Evidence 59f1c32e:2563 (14:16,
-  "A27 (Docker and D:\VMs)…"), :3158 (15:19, "A27 (date fix, Linux proof)…").
+  "A27 (Docker and <vm folder>)…"), :3158 (15:19, "A27 (date fix, Linux proof)…").
 - **F-10** (other, `SKILL.md`): the user twice had to ask why tasks were waiting or stuck. Evidence 59f1c32e:3284
   (15:24, "T2-7 why we still waiting?"), :4104 (17:10, "now start t2/4/5 why thay stuck").
 
