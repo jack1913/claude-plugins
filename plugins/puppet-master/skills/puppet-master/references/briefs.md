@@ -60,6 +60,10 @@ Read this before you write or send any brief, the worker's or the analyst's.
     gets the width; code paths and `file:line` go on their own small line under the item (or wrap),
     never in a wide unbreakable column; prefer one card per finding to a many-column table, because
     the side panel starts narrow and the user drags it wider; set no max-width on the page content.
+    A worker's HTML report starts from `skills/puppet-master/templates/report/report.html` (the
+    master names its full path in the brief), not from its own styles: it has no page max-width,
+    one card per finding, and the path on its own small line, in light and dark; the worker copies
+    the file and replaces the text.
     A review opens with its verdict; a decision report opens with the questions to answer. A
     check page for an epic's revise or ship shows only the Jira change (current against new
     summary, description and comment) and the decisions asked about, never every spec file and diff
@@ -127,6 +131,9 @@ Read this before you write or send any brief, the worker's or the analyst's.
     with a space as TMP. TMP and TEMP are for the test run's own files; build output
     (`--artifacts-path`, `bin/`) goes in a gitignored folder inside the repository, since tests
     that look for the repository root fail from a build elsewhere (84 did, 2026-11-03). Neither you nor the worker deletes it, nor the files in it: it stays until the user's one `!` line at the day's wrap-up (When a job ends, step 4).
+  - `{{report_template}}`: the full path of `skills/puppet-master/templates/report/report.html`
+    (the skill's folder plus that path), for every job whose deliverable is an HTML report; never
+    the reference images. Delete the line when the job writes no report.
   - `{{decided}}`: values the user already fixed that a tool or plugin in the worker's window will
     ask for (a branch, a name, a target), each quoted with when the user said it.
   - `{{references}}`: the user's reference images. Compare like for like before showing anything:
