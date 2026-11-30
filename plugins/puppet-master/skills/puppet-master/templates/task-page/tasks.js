@@ -13,8 +13,9 @@
 //               `puppet spawn` reads this list (the page named by --board, else the one in the mod's
 //               board file) and refuses a worker brief that lacks the "Standing rules from the user:" line or any
 //               rule of it, word for word (whitespace and case aside): paste the list unchanged into
-//               {{standing_rules}}. The page does not show it. The rules below are the ones seeded for the
-//               2026-11-30 day; edit the list at the start of a work set, and add a line when the user gives a rule
+//               {{standing_rules}}. The page does not show it. It starts empty (spawn then says
+//               "standing rules NOT checked"); add a line when the user gives a rule, for example
+//               "Pushes and merges only at the end of the day, on the user's word."
 //   asks        array of the asks (questions and actions for the user), each its own record; shown in the Questions tab
 //               grouped by their task, open ones in full, answered ones folded:
 //               { id, task, state, asked, question, options, facts, recommend, noHurry, answer, answered, movedFrom, thread, of }
@@ -104,13 +105,7 @@ window.DASH = {
   days: [],
   updated: "",
   waitingNow: "Nothing waits for you right now.",
-  standing: [
-    "Never create or name a D: temp plans folder or link.",
-    "No action on any frontend branch or PR.",
-    "Linked questions are one task, one at a time.",
-    "Pushes and merges only at the end of the day, on the user's word.",
-    "TEMP stays."
-  ],
+  standing: [],
   asks: [],
   epicsAsOf: {},
   epics: [],

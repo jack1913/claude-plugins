@@ -861,14 +861,12 @@ test("the template tasks.js documents the written map and no longer the pending 
   assert.ok("written" in sandbox.window.DASH);
 });
 
-test("tasks.js seeds standing[] with the user's rules and documents it (T106 C6)", () => {
+test("tasks.js ships an empty standing[] with an example, and documents what spawn does with it (T106 C8b)", () => {
   const text = read("tasks.js");
   const sandbox = { window: {} };
   vm.runInNewContext(text, sandbox);
-  const rules = sandbox.window.DASH.standing;
-  assert.equal(rules.length, 5);
-  for (const word of ["temp plans", "frontend", "Linked questions", "end of the day", "TEMP stays"]) {
-    assert.ok(rules.some((r) => r.includes(word)), `standing[] lacks the ${word} rule`);
-  }
+  assert.equal(JSON.stringify(sandbox.window.DASH.standing), "[]", "the template carries none of the user's own rules");
   assert.ok(text.includes("`puppet spawn` reads this list"));
+  assert.ok(text.includes("standing rules NOT checked"));
+  assert.ok(text.includes("Pushes and merges only at the end of the day"), "one example rule in the comment");
 });
