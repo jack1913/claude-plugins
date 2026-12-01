@@ -19,6 +19,12 @@ do "A stand-in master" below.
 2. Run `ListAgents`. Show the user the open sessions by name, each with its folder, and ask once
    which of them you may use. "All" and "all but X" are answers. Only the sessions the user names
    go into your care; leave every other session alone, its transcript included.
+   Ask every start-up question (this step, the analyst question in step 3, the new-or-continue
+   question in step 7) through the `AskUserQuestion` dialog, always, never as plain chat text (the
+   user, 2026-12-01: "dialog for start up make it feature in plugin - it must work always that way",
+   after a master asked in chat and the user wrote "why you didnt ask like in all previuose start
+   ups?"). Use `multiSelect` for the sessions (an "all" option and an "other" answer cover "all but
+   X"); the compact / switch / clear questions are one dialog call with a question each, yes first.
    Before you plan any role for the day, read each named window's model and effort
    (`puppet list --name <session>`; `fresh` before its first turn), so a plan is not redone once the
    user sees them (2026-11-03: two briefs withdrawn, three role swaps).
@@ -63,7 +69,7 @@ do "A stand-in master" below.
    reports holds as long as we continnue each day same work list, new comes only when we start new
    set of work". Unless the user already said which, ask once at start, in the same question as step 2
    or right after it: open a new page (ids from T1 and A1; the earlier set goes into the Previous work
-   sets list in the sidebar, with the path to its page), or continue the last page. The user,
+   sets list in the sidebar, with the path to its page), or continue the last page. The new-or-continue question is an `AskUserQuestion` dialog too, never plain text. The user,
    2026-11-27: "lets make it ask at start if to open new or continue old/last, if not said
    explicitly on start". To continue, keep the page you had and write `<mod folder>/board/<your session id>.json`
    for this session (the board-file line below): your session id is new, so a continued page has no board file

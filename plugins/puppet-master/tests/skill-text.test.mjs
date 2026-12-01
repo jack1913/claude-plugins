@@ -1361,3 +1361,14 @@ test("the memory audit's plugin-text notes are in the references (T112 C9, A257,
   ]) assert.ok(briefs.includes(s), `briefs.md lacks: ${s}`);
   assert.ok(flat(read("SKILL.md")).includes("a finished review round moves its Jira issues to To Review there"));
 });
+
+test("T120: the master asks the start-up questions through the AskUserQuestion dialog, always, never as chat text (user, 2026-12-01)", () => {
+  const start = read("references/on-start.md").replace(/\s+/g, " ");
+  const step2 = start.slice(start.indexOf("2. Run `ListAgents`"), start.indexOf("3. Reserve the analyst"));
+  assert.match(step2, /through the `AskUserQuestion` dialog, always, never as plain chat text/);
+  assert.match(step2, /dialog for start up make it feature in plugin - it must work always that way/);
+  assert.match(step2, /why you didnt ask like in all previuose start ups\?/);
+  assert.match(step2, /`multiSelect` for the sessions/);
+  const step7 = start.slice(start.indexOf("7. Open the live task page"), start.indexOf("To continue, keep the page"));
+  assert.match(step7, /The new-or-continue question is an `AskUserQuestion` dialog too, never plain text/);
+});
